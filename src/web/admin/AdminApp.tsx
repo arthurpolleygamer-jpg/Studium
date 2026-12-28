@@ -17,6 +17,8 @@ import { SESSION_LOST } from '../shared/http';
 import { DictionaryPage } from './pages/DictionaryPage';
 import { MaterialReview } from './pages/MaterialReview';
 import { Materials } from './pages/Materials';
+import { PackageDetail } from './pages/PackageDetail';
+import { Packages } from './pages/Packages';
 import { Login } from './pages/Login';
 import { QuestionEditor } from './pages/QuestionEditor';
 import { Reports } from './pages/Reports';
@@ -38,6 +40,8 @@ function Route({ path, me }: { path: string; me: AdminMe }) {
   if (path === '/admin/importar') return can('import:run') || can('export:run') ? <ImportExport /> : <Banner kind="error">Sem permissão.</Banner>;
   if (path === '/admin/materiais') return can('content:read') ? <Materials /> : <Banner kind="error">Sem permissão.</Banner>;
   if ((m = matchPath('/admin/materiais/:id', path)) && Number.isInteger(Number(m['id']))) return can('content:read') ? <MaterialReview key={m['id']} id={Number(m['id'])} /> : <Banner kind="error">Sem permissão.</Banner>;
+  if (path === '/admin/pacotes') return can('import:run') || can('content:review') ? <Packages /> : <Banner kind="error">Sem permissão.</Banner>;
+  if ((m = matchPath('/admin/pacotes/:id', path)) && Number.isInteger(Number(m['id']))) return can('import:run') || can('content:review') ? <PackageDetail key={m['id']} id={Number(m['id'])} /> : <Banner kind="error">Sem permissão.</Banner>;
   if (path === '/admin/dicionario') return can('content:read') ? <DictionaryPage /> : <Banner kind="error">Sem permissão.</Banner>;
   if (path === '/admin/avisos') return can('content:read') ? <QuestionReports canResolve={can('content:draft')} /> : <Banner kind="error">Sem permissão.</Banner>;
   if (path === '/admin/relatorios') return can('reports:read') ? <Reports /> : <Banner kind="error">Sem permissão.</Banner>;
@@ -89,7 +93,7 @@ export function AdminApp() {
   const draft = can('content:draft');
   const groups: { title: string; items: [string, string, boolean][] }[] = [
     { title: 'Trabalho', items: [['/admin', 'Painel', can('reports:read')], ['/admin/revisoes', 'Revisões', can('content:read')], ['/admin/avisos', 'Avisos dos alunos', can('content:read')], ['/admin/conteudo', 'Conteúdo publicado', can('content:read')]] },
-    { title: 'Criar', items: [['/admin/questoes/nova', 'Nova questão', draft], ['/admin/aulas/nova', 'Nova aula', draft], ['/admin/simulados/novo', 'Novo simulado', draft && me.user.role !== 'teacher'], ['/admin/materiais', 'Materiais', can('content:read')], ['/admin/dicionario', 'Dicionário curricular', can('content:read')], ['/admin/importar', 'Importar / exportar', can('import:run') || can('export:run')], ['/admin/ia', 'Gerar com IA', can('ai:generate')]] },
+    { title: 'Criar', items: [['/admin/questoes/nova', 'Nova questão', draft], ['/admin/aulas/nova', 'Nova aula', draft], ['/admin/simulados/novo', 'Novo simulado', draft && me.user.role !== 'teacher'], ['/admin/pacotes', 'Pacotes', can('import:run') || can('content:review')], ['/admin/materiais', 'Materiais', can('content:read')], ['/admin/dicionario', 'Dicionário curricular', can('content:read')], ['/admin/importar', 'Importar / exportar', can('import:run') || can('export:run')], ['/admin/ia', 'Gerar com IA', can('ai:generate')]] },
     { title: 'Acompanhar', items: [['/admin/relatorios', 'Relatórios', can('reports:read')], ['/admin/indicadores', 'Indicadores de uso', can('analytics:read')], ['/admin/fontes-legais', 'Fontes legais', can('content:read')]] },
     { title: 'Administração', items: [['/admin/equipe', 'Equipe', can('users:read')], ['/admin/auditoria', 'Auditoria e backups', can('audit:read') || can('backup:create')]] },
   ];
@@ -98,6 +102,7 @@ export function AdminApp() {
 
 /** Item do menu de uma tela: revisão aberta e editores de rascunho pertencem a "Revisões". */
 export function sectionOf(path: string): string {
+  if (/^\/admin\/pacotes\/\d+/.test(path)) return '/admin/pacotes';
   if (/^\/admin\/materiais\/\d+/.test(path)) return '/admin/materiais';
   return /^\/admin\/(revisoes|questoes|aulas|simulados)\/\d+/.test(path) ? '/admin/revisoes' : path.replace(/(.)\/$/, '$1');
 }

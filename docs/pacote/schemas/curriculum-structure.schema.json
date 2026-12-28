@@ -1,0 +1,56 @@
+{
+ "$id": "studium:scp:1.0.0:curriculum-structure",
+ "title": "curriculum-structure",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "nodes": {
+   "maxItems": 500,
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "node_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "type": {
+      "type": "string",
+      "maxLength": 40
+     },
+     "parent_id": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "ref": {
+      "type": "string",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "node_id",
+     "name"
+    ]
+   }
+  }
+ },
+ "required": [
+  "nodes"
+ ]
+}

@@ -1,0 +1,27 @@
+{
+ "$id": "studium:scp:1.0.0:block-divider",
+ "title": "block-divider",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "block_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+  },
+  "type": {
+   "type": "string",
+   "const": "divider"
+  },
+  "required": {
+   "type": "boolean"
+  },
+  "data": {
+   "type": "object",
+   "properties": {}
+  }
+ },
+ "required": [
+  "block_id",
+  "type"
+ ]
+}

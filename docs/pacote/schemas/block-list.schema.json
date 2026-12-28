@@ -1,0 +1,46 @@
+{
+ "$id": "studium:scp:1.0.0:block-list",
+ "title": "block-list",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "block_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+  },
+  "type": {
+   "type": "string",
+   "const": "list"
+  },
+  "required": {
+   "type": "boolean"
+  },
+  "data": {
+   "type": "object",
+   "properties": {
+    "ordered": {
+     "default": false,
+     "type": "boolean"
+    },
+    "items": {
+     "minItems": 1,
+     "maxItems": 60,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+     }
+    }
+   },
+   "required": [
+    "items"
+   ]
+  }
+ },
+ "required": [
+  "block_id",
+  "type",
+  "data"
+ ]
+}

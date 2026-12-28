@@ -1,0 +1,222 @@
+[
+  {
+    "content_id": "questao-001",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "single_choice",
+    "lesson_id": "aula-001",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Em um quadro de 100 casas, 35 estão pintadas. Que porcentagem do quadro está pintada?"
+          }
+        }
+      ]
+    },
+    "options": [
+      {
+        "option_id": "a",
+        "text": "3,5%"
+      },
+      {
+        "option_id": "b",
+        "text": "35%"
+      },
+      {
+        "option_id": "c",
+        "text": "65%"
+      },
+      {
+        "option_id": "d",
+        "text": "135%"
+      }
+    ],
+    "answer": {
+      "type": "single_choice",
+      "correct_option_ids": [
+        "b"
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "São 35 casas em cada 100, ou seja, 35%."
+          }
+        }
+      ]
+    },
+    "difficulty": "basic"
+  },
+  {
+    "content_id": "questao-002",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "single_choice",
+    "lesson_id": "aula-001",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Quanto é 25% de 80?"
+          }
+        }
+      ]
+    },
+    "options": [
+      {
+        "option_id": "a",
+        "text": "15"
+      },
+      {
+        "option_id": "b",
+        "text": "20"
+      },
+      {
+        "option_id": "c",
+        "text": "25"
+      },
+      {
+        "option_id": "d",
+        "text": "40"
+      }
+    ],
+    "answer": {
+      "type": "single_choice",
+      "correct_option_ids": [
+        "b"
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "Um quarto de 80 é 20."
+          }
+        }
+      ]
+    },
+    "difficulty": "basic"
+  },
+  {
+    "content_id": "questao-003",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "single_choice",
+    "lesson_id": "aula-002",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Um tênis de R$ 200 está com 15% de desconto. Qual é o preço final?"
+          }
+        }
+      ]
+    },
+    "options": [
+      {
+        "option_id": "a",
+        "text": "R$ 30"
+      },
+      {
+        "option_id": "b",
+        "text": "R$ 170"
+      },
+      {
+        "option_id": "c",
+        "text": "R$ 185"
+      },
+      {
+        "option_id": "d",
+        "text": "R$ 215"
+      }
+    ],
+    "answer": {
+      "type": "single_choice",
+      "correct_option_ids": [
+        "b"
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "Sobram 85% do preço: 0,85 × 200 = 170."
+          }
+        }
+      ]
+    },
+    "difficulty": "intermediate"
+  },
+  {
+    "content_id": "questao-004",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "single_choice",
+    "lesson_id": "aula-002",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Uma conta de R$ 90 subiu 10%. Quanto passou a custar?"
+          }
+        }
+      ]
+    },
+    "options": [
+      {
+        "option_id": "a",
+        "text": "R$ 91"
+      },
+      {
+        "option_id": "b",
+        "text": "R$ 99"
+      },
+      {
+        "option_id": "c",
+        "text": "R$ 100"
+      },
+      {
+        "option_id": "d",
+        "text": "R$ 109"
+      }
+    ],
+    "answer": {
+      "type": "single_choice",
+      "correct_option_ids": [
+        "b"
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "O aumento é de R$ 9, e 90 + 9 = 99."
+          }
+        }
+      ]
+    },
+    "difficulty": "intermediate"
+  }
+]

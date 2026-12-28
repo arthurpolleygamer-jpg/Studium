@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { transaction, type Db } from '../../db/connection';
 import { HttpError, conflict, forbidden, notFound } from '../../http/errors';
 import { placeLessonIn } from '../curriculum/paths';
+import { linkPackageContent, packageLessonPending } from '../packages/link';
 import type { Role } from '../../../shared/api';
 import { recordAudit } from '../admin/audit';
 import { can, type Permission } from '../admin/permissions';
@@ -45,13 +46,13 @@ interface Row {
   id: number; entity_type: EntityType; entity_id: number | null; status: RevisionStatus; data: string;
   note: string | null; review_note: string | null; author_id: number | null; reviewer_id: number | null;
   publisher_id: number | null; published_version: number | null; created_at: string; updated_at: string;
-  ai_job_id: number | null;
+  ai_job_id: number | null; external_ai: number;
 }
 const toRevision = (r: Row): Revision => ({
   id: r.id, entityType: r.entity_type, entityId: r.entity_id, status: r.status,
   data: JSON.parse(r.data) as RevisionData, note: r.note, reviewNote: r.review_note,
   authorId: r.author_id, reviewerId: r.reviewer_id, publisherId: r.publisher_id,
-  publishedVersion: r.published_version, createdAt: r.created_at, updatedAt: r.updated_at, aiAssisted: r.ai_job_id !== null,
+  publishedVersion: r.published_version, createdAt: r.created_at, updatedAt: r.updated_at, aiAssisted: r.ai_job_id !== null || r.external_ai === 1,
 });
 
 const need = (actor: Actor, perm: Permission): void => {
@@ -66,7 +67,9 @@ function load(db: Db, id: number): Row {
 const wrongState = (from: string, action: string) =>
   conflict('invalid_transition', `Não é possível ${action} uma revisão em "${from}".`);
 
-function validate(db: Db, type: EntityType, data: unknown): RevisionData {
+/** `lessonPending`: a aula da questão veio no mesmo pacote e ainda não foi publicada. A questão pode ser revisada; publicar continua exigindo a aula no ar. */
+function validate(db: Db, type: EntityType, input: unknown, lessonPending = false): RevisionData {
+  const data = lessonPending ? { ...(input as object), lessonId: 1 } : input;
   const v = type === 'lesson' ? validateLessonData(data) : type === 'question' ? validateQuestionData(data) : validateExamData(data);
   if (!v.ok) throw new HttpError(422, 'validation_failed', 'O conteúdo não atende às regras de publicação.', v.problems);
   const problems: { field: string; message: string }[] = [];
@@ -91,7 +94,7 @@ function validate(db: Db, type: EntityType, data: unknown): RevisionData {
     });
   } else {
     const d = v.data as QuestionData;
-    if (!db.prepare('SELECT 1 FROM lessons WHERE id = ?').get(d.lessonId)) problems.push({ field: 'lessonId', message: 'Lição inexistente.' });
+    if (!lessonPending && !db.prepare('SELECT 1 FROM lessons WHERE id = ?').get(d.lessonId)) problems.push({ field: 'lessonId', message: 'Lição inexistente.' });
     const bank = d.bankId === null ? undefined : (db.prepare('SELECT kind, rights_status FROM question_banks WHERE id = ?').get(d.bankId) as { kind: string; rights_status: string } | undefined);
     if (d.mediaId !== null && !db.prepare('SELECT 1 FROM media WHERE id = ?').get(d.mediaId)) problems.push({ field: 'mediaId', message: 'Imagem inexistente.' });
     if (d.bankId !== null && !bank) problems.push({ field: 'bankId', message: 'Banco inexistente.' });
@@ -141,14 +144,14 @@ const now = () => new Date().toISOString();
 /** Cria um rascunho. entityId = null cria conteúdo novo; senão parte de uma entidade existente. */
 export function createDraft(
   db: Db, actor: Actor,
-  input: { entityType: EntityType; entityId: number | null; data?: unknown; note?: string; /** só o pipeline de IA informa */ aiJobId?: number },
+  input: { entityType: EntityType; entityId: number | null; data?: unknown; note?: string; /** só o pipeline de IA informa */ aiJobId?: number; /** só a importação de pacotes informa */ externalAi?: boolean },
 ): Revision {
   return transaction(db, () => createDraftIn(db, actor, input));
 }
 /** O mesmo, para quem JÁ está numa transação (o rascunho e o que depende dele entram juntos ou não entram). */
 export function createDraftIn(
   db: Db, actor: Actor,
-  input: { entityType: EntityType; entityId: number | null; data?: unknown; note?: string; /** só o pipeline de IA informa */ aiJobId?: number },
+  input: { entityType: EntityType; entityId: number | null; data?: unknown; note?: string; /** só o pipeline de IA informa */ aiJobId?: number; /** só a importação de pacotes informa */ externalAi?: boolean },
 ): Revision {
   need(actor, 'content:draft');
   let data: Record<string, unknown>;
@@ -164,8 +167,8 @@ export function createDraftIn(
   let id: number;
   try {
     id = Number(db.prepare(
-      'INSERT INTO cms_revisions (entity_type, entity_id, status, data, note, author_id, ai_job_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    ).run(input.entityType, input.entityId, 'draft', JSON.stringify(data), input.note ?? null, actor.id, input.aiJobId ?? null).lastInsertRowid);
+      'INSERT INTO cms_revisions (entity_type, entity_id, status, data, note, author_id, ai_job_id, external_ai) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    ).run(input.entityType, input.entityId, 'draft', JSON.stringify(data), input.note ?? null, actor.id, input.aiJobId ?? null, input.externalAi ? 1 : 0).lastInsertRowid);
   } catch (e) {
     if (e instanceof Error && /UNIQUE constraint failed/.test(e.message)) {
       throw conflict('revision_open', 'Já existe uma revisão em aberto para este conteúdo.');
@@ -191,13 +194,15 @@ export function updateDraft(db: Db, actor: Actor, id: number, data: unknown, not
   });
 }
 
+const lessonPending = (db: Db, r: Row): boolean => r.entity_type === 'question' && (JSON.parse(r.data) as { lessonId?: number }).lessonId == null && packageLessonPending(db, r.id);
+
 export function submit(db: Db, actor: Actor, id: number): Revision {
   need(actor, 'content:submit');
   return transaction(db, () => {
     const r = load(db, id);
     if (r.status !== 'draft') throw wrongState(r.status, 'enviar para revisão');
     assertInScope(db, actor, [subjectOfRevision(db, r)]);
-    validate(db, r.entity_type, JSON.parse(r.data));
+    validate(db, r.entity_type, JSON.parse(r.data), lessonPending(db, r));
     db.prepare("UPDATE cms_revisions SET status = 'in_review', submitted_at = ?, updated_at = ?, review_note = NULL WHERE id = ?").run(now(), now(), id);
     recordAudit(db, { actor, action: 'content.submit', targetType: `cms_${r.entity_type}`, targetId: id });
     return toRevision(load(db, id));
@@ -218,9 +223,9 @@ export function approve(db: Db, actor: Actor, id: number, opts: { confirmAiRevie
     if (r.status !== 'in_review') throw wrongState(r.status, 'aprovar');
     if (r.author_id === actor.id) throw forbidden('Você não pode aprovar o conteúdo que editou.');
     assertNotSandboxAi(db, r);
-    if (r.ai_job_id !== null && opts.confirmAiReview !== true) throw new HttpError(422, 'ai_review_confirmation_required', 'Este conteúdo foi gerado por IA: confirme que você leu e conferiu tudo antes de aprovar.');
+    if ((r.ai_job_id !== null || r.external_ai === 1) && opts.confirmAiReview !== true) throw new HttpError(422, 'ai_review_confirmation_required', 'Este conteúdo foi gerado por IA, ou veio de fora sem dizer como foi escrito: confirme que você leu e conferiu tudo antes de aprovar.');
     db.prepare("UPDATE cms_revisions SET status = 'approved', reviewer_id = ?, reviewed_at = ?, updated_at = ? WHERE id = ?").run(actor.id, now(), now(), id);
-    recordAudit(db, { actor, action: 'content.approve', targetType: `cms_${r.entity_type}`, targetId: id, ...(r.ai_job_id !== null ? { detail: { aiReviewConfirmed: true } } : {}) });
+    recordAudit(db, { actor, action: 'content.approve', targetType: `cms_${r.entity_type}`, targetId: id, ...(r.ai_job_id !== null || r.external_ai === 1 ? { detail: { aiReviewConfirmed: true } } : {}) });
     return toRevision(load(db, id));
   });
 }
@@ -355,13 +360,14 @@ export function publish(db: Db, actor: Actor, id: number): Revision {
     const r = load(db, id);
     if (r.status !== 'approved') throw wrongState(r.status, 'publicar');
     assertNotSandboxAi(db, r);
+    if (lessonPending(db, r)) throw conflict('lesson_not_published', 'Publique primeiro a aula desta questão, que veio no mesmo pacote.');
     const data = validate(db, r.entity_type, JSON.parse(r.data));
     const live = r.entity_type === 'lesson'
       ? projectLesson(db, actor, r.entity_id, data as LessonData)
       : r.entity_type === 'exam'
         ? projectExam(db, r.entity_id, data as ExamData)
         : projectQuestion(db, r.entity_id, data as QuestionData);
-    if (r.entity_type === 'question' && r.ai_job_id !== null) db.prepare('UPDATE questions SET ai_assisted = 1 WHERE id = ?').run(live.id); // a marca nunca é removida
+    if (r.entity_type === 'question' && (r.ai_job_id !== null || r.external_ai === 1)) db.prepare('UPDATE questions SET ai_assisted = 1 WHERE id = ?').run(live.id); // a marca nunca é removida
     if (r.entity_id !== null) {
       db.prepare("UPDATE cms_revisions SET status = 'superseded', updated_at = ? WHERE entity_type = ? AND entity_id = ? AND status = 'published'")
         .run(now(), r.entity_type, r.entity_id);
@@ -369,6 +375,7 @@ export function publish(db: Db, actor: Actor, id: number): Revision {
     db.prepare(
       "UPDATE cms_revisions SET status = 'published', entity_id = ?, data = ?, publisher_id = ?, published_version = ?, published_at = ?, updated_at = ? WHERE id = ?",
     ).run(live.id, JSON.stringify(data), actor.id, live.version, now(), now(), id);
+    if (r.entity_type !== 'exam') linkPackageContent(db, id, r.entity_type, live.id);
     recordAudit(db, { actor, action: 'content.publish', targetType: `cms_${r.entity_type}`, targetId: id, detail: { entityId: live.id, version: live.version } });
     return toRevision(load(db, id));
   });

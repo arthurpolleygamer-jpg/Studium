@@ -16,6 +16,9 @@
     "dev": "node --disable-warning=ExperimentalWarning --import tsx --watch src/server/index.ts",
     "admin:create": "node --disable-warning=ExperimentalWarning --import tsx scripts/create-superadmin.ts",
     "engine:eval": "node --disable-warning=ExperimentalWarning --import tsx scripts/engine-eval.ts",
+    "package:check": "node --disable-warning=ExperimentalWarning --import tsx scripts/package.ts check",
+    "package:build": "node --disable-warning=ExperimentalWarning --import tsx scripts/package.ts build",
+    "package:schemas": "node --disable-warning=ExperimentalWarning --import tsx scripts/package.ts schemas",
     "db:backup": "node --disable-warning=ExperimentalWarning --import tsx scripts/db-backup.ts",
     "db:restore": "node --disable-warning=ExperimentalWarning --import tsx scripts/db-restore.ts"
   },

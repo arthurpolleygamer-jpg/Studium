@@ -5,8 +5,8 @@ import { Link, navigate } from '../router';
 import { useWho } from '../session';
 import { Banner, Button, Field, Loading, StatusBadge, TextArea } from '../ui';
 import { approveBlockedReason, availableActions, type Action } from '../workflow';
+import { LessonPreview } from '../LessonPreview';
 import { QuestionPreview } from '../QuestionPreview';
-import { Markdown } from '../../shared/Markdown';
 import type { RevisionDto } from './RevisionList';
 
 function QuestionView({ d }: { d: Record<string, any> }) {
@@ -73,14 +73,7 @@ export function RevisionDetail({ id }: { id: number }) {
       {done ? <Banner kind="ok">{done}</Banner> : null}
       {err ? <Banner kind="error">{err}</Banner> : null}
       {rev.entityType === 'exam' ? <ExamView d={rev.data} /> : rev.entityType === 'question' ? <QuestionView d={rev.data} /> : (
-        <div className="panel"><h2 className="panel-title">{String(rev.data['title'] ?? '')}</h2><p>{String(rev.data['summary'] ?? '')}</p>
-          {(Array.isArray(rev.data['blocks']) ? rev.data['blocks'] : []).map((b: any, i: number) => (
-            <div key={i} className={`block block-kind-${b.kind}`}>
-              <span className="tag">{({ text: 'Texto', example: 'Exemplo', callout: 'Destaque', image: 'Imagem' } as Record<string, string>)[b.kind] ?? b.kind}</span>
-              {b.kind === 'image' && b.mediaId ? <img className="thumb" src={`/api/media/${b.mediaId}`} alt="" /> : null}
-              <Markdown source={String(b.body ?? '')} />
-            </div>
-          ))}</div>
+        <div className="panel"><LessonPreview title={String(rev.data['title'] ?? '')} summary={String(rev.data['summary'] ?? '')} blocks={Array.isArray(rev.data['blocks']) ? rev.data['blocks'] : []} /></div>
       )}
       {blocked ? <p className="muted">{blocked}</p> : null}
       <div className="row actions">

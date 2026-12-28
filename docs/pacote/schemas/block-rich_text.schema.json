@@ -1,0 +1,42 @@
+{
+ "$id": "studium:scp:1.0.0:block-rich_text",
+ "title": "block-rich_text",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "block_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+  },
+  "type": {
+   "type": "string",
+   "const": "rich_text"
+  },
+  "required": {
+   "type": "boolean"
+  },
+  "data": {
+   "type": "object",
+   "properties": {
+    "format": {
+     "default": "markdown",
+     "type": "string",
+     "const": "markdown"
+    },
+    "text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 9000
+    }
+   },
+   "required": [
+    "text"
+   ]
+  }
+ },
+ "required": [
+  "block_id",
+  "type",
+  "data"
+ ]
+}

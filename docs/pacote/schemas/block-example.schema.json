@@ -1,0 +1,42 @@
+{
+ "$id": "studium:scp:1.0.0:block-example",
+ "title": "block-example",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "block_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+  },
+  "type": {
+   "type": "string",
+   "const": "example"
+  },
+  "required": {
+   "type": "boolean"
+  },
+  "data": {
+   "type": "object",
+   "properties": {
+    "title": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "body": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 8000
+    }
+   },
+   "required": [
+    "body"
+   ]
+  }
+ },
+ "required": [
+  "block_id",
+  "type",
+  "data"
+ ]
+}

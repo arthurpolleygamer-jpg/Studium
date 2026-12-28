@@ -1,0 +1,26 @@
+{
+ "$id": "studium:scp:1.0.0:checksums",
+ "title": "checksums",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "algorithm": {
+   "type": "string",
+   "const": "sha256"
+  },
+  "files": {
+   "type": "object",
+   "propertyNames": {
+    "type": "string"
+   },
+   "additionalProperties": {
+    "type": "string",
+    "pattern": "^[a-f0-9]{64}$"
+   }
+  }
+ },
+ "required": [
+  "algorithm",
+  "files"
+ ]
+}

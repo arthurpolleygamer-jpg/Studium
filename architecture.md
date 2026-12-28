@@ -277,3 +277,17 @@ No app do aluno, telas de leitura usam `useData`, nunca `get` direto: a memória
 ## Motor de materiais (0025)
 
 Arquivo → blocos → itens → classificação → revisão humana → rascunho no CMS. Detalhes, regras e dívidas em `docs/motor.md`. Substitui o antigo módulo `sources` (leitor em árvore, removido). Dependência nova: `pdfjs-dist` (Apache-2.0), usada no servidor para ler e no painel, sob demanda, para mostrar a página do PDF.
+
+## Pacotes educacionais `.studium` (0027)
+
+Formato público em `docs/pacote/ESPECIFICACAO.md`; esquemas em `docs/pacote/schemas` (gerados de `modules/packages/schema.ts` por `npm run package:schemas`, com teste que acusa desatualização).
+
+- **Um CMS só.** O pacote vira RASCUNHO em `cms_revisions` e segue revisão → aprovação → publicação como qualquer conteúdo. Não há segunda árvore nem segundo renderizador: a prévia usa `LessonPreview`/`QuestionPreview`, os mesmos da revisão.
+- **Caminho:** `reader` (ZIP seguro) → `check` (puro: esquema, referências, gabarito) → `plan` (compara com o banco, só lê) → `service.importPackage` (executa o mesmo plano, tudo ou nada) → `link` (chamado ao publicar).
+- **Identidade:** `package_id` + `content_id` → conteúdo (`package_items`). É o que evita duplicar. Título, arquivo e posição nunca identificam.
+- **O que mudou** é decidido pela impressão do conteúdo, não pela versão declarada; a versão só diz qual é mais nova.
+- **Questão antes da aula:** no mesmo pacote, a questão pode ser revisada antes de a aula existir, mas publicar exige a aula publicada (`lesson_not_published`). Ao publicar a aula, `link` entrega o endereço dela às questões.
+- **IA externa:** `cms_revisions.external_ai`. Sem declaração de ferramenta, trata como IA. Aprovar exige confirmação de leitura; o aluno vê o aviso de apoio de IA.
+- **Aprovação em lote** só vale para rascunho idêntico à prévia deste envio; se mudou depois, precisa ser aberto.
+- **Segurança:** leitura em worker, 30 MB / 80 MB aberto / 3.000 arquivos, descompactação para no tamanho declarado, sem caminho externo, atalho, nome repetido, script ou SVG como imagem. O envio não muda nem é apagado (gatilhos).
+- **Guardado, ainda não usado:** atividades, avaliações, trilhas, pré-requisitos, traduções, referências, vídeo e áudio dentro do pacote e os tipos de questão sem atividade no app. Aparecem como "Guardado", com o motivo.

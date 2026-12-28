@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import type { Role } from '../src/shared/api';
+import { examplePackage } from '../src/server/modules/packages/guide';
 import { Client, startServer, tempDir, type TestServer } from './helpers';
 
 const require = createRequire(import.meta.url);
@@ -31,6 +32,7 @@ describe('painel: acessibilidade e celular (E2E)', { timeout: 280_000 }, () => {
     ids['q'] = await mk('question', q('Um terreno retangular tem lados de 4 m e 5 m. Quantos metros de cerca são necessários para contornar todo o terreno?'));
     ids['l'] = await mk('lesson', { topicId: topic, title: 'Perímetro de figuras planas', summary: 'Somando os lados.', xpReward: 20, blocks: [{ kind: 'text', body: 'O **perímetro** é a soma dos lados.' }] });
     ids['e'] = await mk('exam', { goalId: one('SELECT id FROM goals LIMIT 1').id, title: 'Simulado 1', description: 'Curto', durationMinutes: 30, questionIds: qs });
+    assert.equal((await C['editor']!.raw('POST', '/api/admin/packages', { body: await examplePackage(), headers: { 'Content-Type': 'application/zip', 'X-Filename': 'exemplo.studium' } })).status, 201);
     ids['rev'] = await mk('question', q('Qual é o perímetro de um quadrado de lado 7 cm?')); await C['editor']!.post(`/api/admin/revisions/${ids['rev']}/submit`);
     ids['ok'] = await mk('question', q('Qual é o perímetro de um triângulo de lados 3, 4 e 5?')); await C['editor']!.post(`/api/admin/revisions/${ids['ok']}/submit`); await C['reviewer']!.post(`/api/admin/revisions/${ids['ok']}/approve`);
     await C['student']!.put('/api/me/goal', { goalSlug: 'enem', dailyMinutes: 10 }); const att = (await C['student']!.post(`/api/lessons/${lesson}/attempts`)).body; await C['student']!.post(`/api/attempts/${att.attemptId}/answers`, { questionId: qs[0], position: 0 }); const rr = await C['student']!.post(`/api/questions/${qs[0]}/reports`, { reason: 'wrong_answer', note: 'Achei que era a outra.' }); ids['report'] = rr.status;
@@ -46,7 +48,7 @@ describe('painel: acessibilidade e celular (E2E)', { timeout: 280_000 }, () => {
   const shot = async (p: any, n: string, fullPage = true) => { if (shots) { fs.mkdirSync(shots, { recursive: true }); await p.screenshot({ path: path.join(shots, `${n}.png`), fullPage }); } };
   const rows = async (p: any, n: number) => { const end = Date.now() + 5000; let c = -1; while (Date.now() < end) { c = await p.locator('main tbody tr').count(); if (c === n) return; await p.waitForTimeout(50); } assert.equal(c, n, 'linhas na lista'); };
   const axe = async (p: any): Promise<string[]> => { await p.evaluate(AXE); return p.evaluate("axe.run(document, { runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice'] }).then(r => r.violations.map(v => v.id + ' x' + v.nodes.length + ' ' + v.nodes[0].html.slice(0, 110)))"); };
-  const pages = (): [string, string][] => [['painel', '/admin'], ['revisoes', '/admin/revisoes'], ['revisao', `/admin/revisoes/${ids['rev']}`], ['conteudo', '/admin/conteudo'], ['avisos', '/admin/avisos'], ['questao-nova', '/admin/questoes/nova'], ['questao-editar', `/admin/questoes/${ids['q']}/editar`], ['aula-editar', `/admin/aulas/${ids['l']}/editar`], ['simulado-editar', `/admin/simulados/${ids['e']}/editar`], ['importar', '/admin/importar'], ['relatorios', '/admin/relatorios'], ['indicadores', '/admin/indicadores'], ['ia', '/admin/ia'], ['fontes', '/admin/fontes-legais'], ['equipe', '/admin/equipe'], ['auditoria', '/admin/auditoria']];
+  const pages = (): [string, string][] => [['painel', '/admin'], ['revisoes', '/admin/revisoes'], ['revisao', `/admin/revisoes/${ids['rev']}`], ['conteudo', '/admin/conteudo'], ['avisos', '/admin/avisos'], ['questao-nova', '/admin/questoes/nova'], ['questao-editar', `/admin/questoes/${ids['q']}/editar`], ['aula-editar', `/admin/aulas/${ids['l']}/editar`], ['simulado-editar', `/admin/simulados/${ids['e']}/editar`], ['pacotes', '/admin/pacotes'], ['pacote', '/admin/pacotes/1'], ['importar', '/admin/importar'], ['relatorios', '/admin/relatorios'], ['indicadores', '/admin/indicadores'], ['ia', '/admin/ia'], ['fontes', '/admin/fontes-legais'], ['equipe', '/admin/equipe'], ['auditoria', '/admin/auditoria']];
 
   for (const [label, w, h] of [['computador', 1280, 900], ['celular', 390, 844], ['celular-pequeno', 320, 640]] as const) {
     it(`todas as telas sem violação de acessibilidade nem rolagem lateral (${label})`, async (t) => {

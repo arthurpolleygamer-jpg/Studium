@@ -1,0 +1,42 @@
+{
+ "$id": "studium:scp:1.0.0:block-formula",
+ "title": "block-formula",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "block_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+  },
+  "type": {
+   "type": "string",
+   "const": "formula"
+  },
+  "required": {
+   "type": "boolean"
+  },
+  "data": {
+   "type": "object",
+   "properties": {
+    "notation": {
+     "type": "string",
+     "const": "latex"
+    },
+    "expression": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 1500
+    }
+   },
+   "required": [
+    "notation",
+    "expression"
+   ]
+  }
+ },
+ "required": [
+  "block_id",
+  "type",
+  "data"
+ ]
+}

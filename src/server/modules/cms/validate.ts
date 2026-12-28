@@ -11,9 +11,12 @@ export interface Problem { field: string; message: string }
 const nonBlank = (max: number) => z.string().trim().min(1, 'Obrigatório.').max(max);
 
 /** HTML ativo em Markdown: recusado aqui; o cliente ainda sanitiza (defesa em profundidade). */
-const DANGEROUS = /<\s*\/?\s*(script|iframe|object|embed|style|link|meta|form|svg|base)\b|javascript\s*:|data\s*:\s*text\/html|<[^>]*\bon[a-z]+\s*=/i;
+export const DANGEROUS = /<\s*\/?\s*(script|iframe|object|embed|style|link|meta|form|svg|base)\b|javascript\s*:|data\s*:\s*text\/html|<[^>]*\bon[a-z]+\s*=/i;
+/** Marca deixada pela importação de pacotes no lugar de algo que o app ainda não mostra. Enquanto existir, o conteúdo não segue para revisão. */
+export const UNSUPPORTED_MARK = '[[não suportado: ';
 const safeMarkdown = (max: number) =>
-  z.string().trim().min(1, 'Obrigatório.').max(max).refine((t) => !DANGEROUS.test(t), 'Contém HTML ou link ativo não permitido.');
+  z.string().trim().min(1, 'Obrigatório.').max(max).refine((t) => !DANGEROUS.test(t), 'Contém HTML ou link ativo não permitido.')
+    .refine((t) => !t.includes(UNSUPPORTED_MARK), 'Há um trecho que o STUDIUM ainda não sabe mostrar (marcado com "não suportado"). Substitua ou remova.');
 
 const blockSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.enum(['text', 'example', 'callout']), body: safeMarkdown(10_000), mediaId: z.null().default(null) }).strict(),

@@ -1,0 +1,36 @@
+{
+  "format": "studium-content-package",
+  "format_version": "1.0.0",
+  "package_id": "exemplo-porcentagem",
+  "package_version": "1.0.0",
+  "name": "Exemplo: porcentagem",
+  "description": "Pacote de demonstração do formato. Serve de modelo para quem produz conteúdo.",
+  "language": "pt-BR",
+  "author": {
+    "name": "STUDIUM"
+  },
+  "created_at": "2026-12-27T12:00:00Z",
+  "updated_at": "2026-12-27T12:00:00Z",
+  "content_types": [
+    "curriculum",
+    "lessons",
+    "questions",
+    "media"
+  ],
+  "subjects": [
+    "Matemática"
+  ],
+  "counts": {
+    "lessons": 2,
+    "questions": 4
+  },
+  "dependencies": [],
+  "update_policy": "review",
+  "authoring_tool": {
+    "name": "Exemplo do STUDIUM",
+    "kind": "ai"
+  },
+  "rights": {
+    "license": "Conteúdo próprio do STUDIUM"
+  }
+}

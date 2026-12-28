@@ -27,7 +27,8 @@ export function summarize(data: Record<string, unknown>, max = 90): string {
 export const ACTION_LABEL: Record<string, string> = {
   'content.draft_create': 'Criou rascunho', 'content.draft_update': 'Editou rascunho', 'content.submit': 'Enviou para revisão', 'content.approve': 'Aprovou', 'content.return': 'Devolveu para ajuste',
   'content.publish': 'Publicou', 'content.discard': 'Descartou rascunho', 'content.archive': 'Arquivou', 'content.restore': 'Restaurou', 'question_report.resolve': 'Encerrou avisos de alunos',
-  'import.questions': 'Importou questões', 'export.questions': 'Exportou questões', 'media.upload': 'Enviou imagem', 'source.upload': 'Enviou material', 'source.reprocess': 'Pediu novo processamento de material', 'source.reject': 'Rejeitou material', 'source.reopen': 'Reabriu material',
+  'import.questions': 'Importou questões', 'export.questions': 'Exportou questões', 'media.upload': 'Enviou imagem', 'package.upload': 'Enviou pacote', 'package.import': 'Importou pacote', 'package.map': 'Ligou assunto de pacote', 'package.reject': 'Recusou pacote', 'package.reopen': 'Reabriu pacote',
+  'source.upload': 'Enviou material', 'source.reprocess': 'Pediu novo processamento de material', 'source.reject': 'Rejeitou material', 'source.reopen': 'Reabriu material',
   'element.edit': 'Corrigiu item de material', 'element.restore': 'Desfez correção de item', 'element.split': 'Separou item de material', 'element.merge': 'Uniu itens de material', 'element.classify': 'Classificou item de material', 'element.duplicate': 'Decidiu sobre duplicata',
   'element.approve': 'Aprovou item de material', 'element.reject': 'Rejeitou item de material', 'element.reopen': 'Reabriu item de material', 'element.send': 'Transformou item em rascunho',
   'terms.approve': 'Conferiu termos do dicionário', 'terms.add': 'Incluiu termo no dicionário', 'terms.remove': 'Removeu termo do dicionário', 'rule.save': 'Salvou regra de classificação', 'rule.status': 'Mudou estado de regra', 'engine.settings': 'Mudou ajustes do classificador', 'ai.generate': 'Gerou rascunhos com IA',
@@ -41,7 +42,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'user.superadmin_create': 'Criou superadministrador', 'user.superadmin_promote': 'Promoveu a superadministrador',
 };
 export const TARGET_LABEL: Record<string, string> = {
-  element: 'Item de material', rule: 'Regra de classificação',
+  element: 'Item de material', package: 'Pacote', rule: 'Regra de classificação',
   cms_question: 'Revisão de questão', cms_lesson: 'Revisão de aula', cms_exam: 'Revisão de simulado', question: 'Questão', lesson: 'Aula', exam: 'Simulado', user: 'Conta', bank: 'Banco', reference: 'Referência',
   media: 'Imagem', source: 'Documento', subject: 'Disciplina', topic: 'Tópico', import_batch: 'Lote', ai_job: 'Geração', curriculum_node: 'Elemento curricular', node_relation: 'Relação', learning_path: 'Trilha', price: 'Preço',
 };

@@ -1,0 +1,37 @@
+{
+ "$id": "studium:scp:1.0.0:curriculum-prerequisites",
+ "title": "curriculum-prerequisites",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "prerequisites": {
+   "maxItems": 500,
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "node_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+     },
+     "requires": {
+      "minItems": 1,
+      "maxItems": 20,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+      }
+     }
+    },
+    "required": [
+     "node_id",
+     "requires"
+    ]
+   }
+  }
+ },
+ "required": [
+  "prerequisites"
+ ]
+}

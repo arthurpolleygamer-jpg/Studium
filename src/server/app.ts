@@ -7,6 +7,7 @@ import { serveStatic } from './http/static';
 import { registerAnalyticsRoutes } from './modules/analytics/routes';
 import { registerAiRoutes } from './modules/ai/routes';
 import { registerEngineRoutes } from './modules/engine/routes';
+import { registerPackageRoutes } from './modules/packages/routes';
 import { FakeLlm } from './modules/ai/fake-llm';
 import type { LlmProvider } from './modules/ai/llm';
 import { registerBillingRoutes } from './modules/billing/routes';
@@ -57,6 +58,7 @@ export function buildRouter(deps: AppDeps): Router {
   registerCurriculumRoutes(router, deps);
   registerAnalyticsRoutes(router, deps);
   registerEngineRoutes(router, deps);
+  registerPackageRoutes(router, deps);
   registerAiRoutes(router, deps, deps.llm !== undefined ? deps.llm : deps.config.aiProvider === 'fake' ? new FakeLlm() : null);
   const payments = deps.payments !== undefined ? deps.payments : providerFromConfig(deps);
   registerBillingRoutes(router, deps, payments);

@@ -1,0 +1,39 @@
+{
+  "content_id": "aula-002",
+  "content_type": "lesson",
+  "schema_version": "1.0.0",
+  "content_version": "1.0.0",
+  "title": "Desconto e acréscimo",
+  "description": "Calcular o preço depois de um desconto ou de um aumento.",
+  "curriculum_refs": [
+    "porcentagem"
+  ],
+  "blocks": [
+    {
+      "block_id": "b1",
+      "type": "paragraph",
+      "data": {
+        "text": "Um desconto de 20% deixa **80%** do preço. Um aumento de 20% leva a **120%**."
+      }
+    },
+    {
+      "block_id": "b2",
+      "type": "list",
+      "data": {
+        "ordered": true,
+        "items": [
+          "Ache quanto por cento sobra ou passa a valer.",
+          "Transforme em decimal: 80% é 0,8.",
+          "Multiplique pelo preço."
+        ]
+      }
+    },
+    {
+      "block_id": "b3",
+      "type": "example",
+      "data": {
+        "body": "R$ 150 com 20% de desconto: 0,8 × 150 = R$ 120."
+      }
+    }
+  ]
+}

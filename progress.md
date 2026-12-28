@@ -647,3 +647,10 @@ Pendente: texto da seção 13 em diante, conferência do dicionário, material r
 Entregue: 22 documentos de teste com resultado esperado, quatro medidas separadas, regressão com referência, versões de processamento, histórico com antes e depois, observações, impacto de mudanças, barreira para regra prejudicial, releitura do arquivo preservando correções, fluxo integral pela interface.
 Corrigido: ligadura "fi" apagada em PDF de LaTeX, colunas próximas coladas, fração e raiz, alternativas lado a lado, tabela sem bordas, numeração em sequência, gabarito errado com questões grudadas, item preso quando o rascunho é descartado, assunto arquivado sem aviso, sugestão com palavras soltas.
 Verificação: 630 testes gerais, 95 no navegador, varredura 8/8, 16 sabotagens percebidas. Detalhes em `docs/validacao.md`.
+
+## 27/12/2026: pacotes educacionais (SCPS, seções 1 a 7; o texto recebido termina na seção 7)
+
+Entregue: formato 1.0 com especificação, 30 esquemas e exemplo; guia para IA com o catálogo de assuntos; telas Pacotes; validação, prévia, ligação de assuntos, importação seletiva, atualização sem duplicar, lote até a publicação; `package:check` e `package:build`.
+Corrigido no caminho: ZIP que mente sobre o tamanho podia encher a memória; revisor não chegava ao pacote pelo menu; aprovação em lote valeria para rascunho editado depois da importação.
+Verificação: 676 testes gerais, 97 no navegador, varredura 8/8, 15 sabotagens (14 percebidas; a restante é uma permissão conferida duas vezes), servidor real atualizando banco da versão anterior.
+Dívidas: importar atividades, avaliações, trilhas e pré-requisitos (fases D e F); exportar pacote a partir do STUDIUM; questão com 2 ou 3 alternativas (decisão do dono).

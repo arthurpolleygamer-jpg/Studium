@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { after, before, describe, it } from 'node:test';
 import type { Role } from '../src/shared/api';
+import { examplePackage } from '../src/server/modules/packages/guide';
 import { Client, startServer, tempDir, type TestServer } from './helpers';
 
 const require = createRequire(import.meta.url);
@@ -34,6 +35,7 @@ describe('varredura: todo botão e link faz alguma coisa', { timeout: 900_000 },
     s = await startServer({ webDir: out, backupDir: backups });
     for (const r of ['editor', 'reviewer', 'admin', 'superadmin', 'student'] as Role[]) { const c = C[r] = new Client(s.baseUrl); assert.equal((await c.post('/api/auth/register', { name: `Pessoa ${r}`, email: `${r}@t.com`, password: PASS })).status, 201); s.db.prepare('UPDATE users SET role = ? WHERE email = ?').run(r, `${r}@t.com`); }
     ids['lesson'] = one('SELECT id FROM lessons ORDER BY id LIMIT 1').id; const topic = one('SELECT topic_id t FROM lessons WHERE id = ?', ids['lesson']).t; const qs = (s.db.prepare('SELECT id FROM questions ORDER BY id LIMIT 5').all() as any[]).map((r) => r.id);
+    const pk = await C['editor']!.raw('POST', '/api/admin/packages', { body: await examplePackage(), headers: { 'Content-Type': 'application/zip', 'X-Filename': 'exemplo.studium' } }); assert.equal(pk.status, 201);
     const up = await C['editor']!.raw('POST', `/api/admin/sources?title=Material&subjectId=1&rights=own`.replace('subjectId=1', `subjectId=${(s.db.prepare('SELECT MIN(id) i FROM subjects').get() as { i: number }).i}`), { body: new TextEncoder().encode('# Lista\n\nUm parágrafo de conteúdo com tamanho suficiente para virar um trecho.\n\nQUESTÃO 1\nQuanto?\nA) um\nB) dois\nC) três\nD) quatro\nGabarito: B\n'), headers: { 'Content-Type': 'text/markdown', 'X-Filename': 'lista.md' } }); assert.equal(up.status, 201);
     const mk = async (entityType: string, data: object) => { const r = await C['editor']!.post('/api/admin/revisions', { entityType, entityId: null, data }); assert.equal(r.status, 201, JSON.stringify(r.body)); return r.body.revision.id as number; };
     const q = (prompt: string) => ({ lessonId: ids['lesson'], prompt, options: ['1', '2', '3', '4', '5'], correct: 3, explanation: 'Porque sim.', difficulty: 'medio', source: 'autoral' });
@@ -84,7 +86,7 @@ describe('varredura: todo botão e link faz alguma coisa', { timeout: 900_000 },
     assert.ok(r.clicked >= min, `só ${r.clicked} cliques`); assert.deepEqual(r.problems, []);
   };
   const STUDENT = () => ['/hoje', '/trilha', '/materias', '/disciplina/matematica', '/revisar', '/simulados', '/perfil', '/perfil/estatisticas', '/perfil/plano', '/perfil/sobre-ia', '/perfil/configuracoes', '/perfil/excluir-conta', `/licao/${ids['lesson']}`, `/licao/${ids['lesson']}/resumo`, `/licao/${ids['lesson']}/questoes`];
-  const ADMIN = () => ['/admin', '/admin/revisoes', `/admin/revisoes/${ids['draft']}`, `/admin/revisoes/${ids['rev']}`, `/admin/revisoes/${ids['ok']}`, '/admin/conteudo', '/admin/avisos', '/admin/questoes/nova', `/admin/questoes/${ids['draft']}/editar`, '/admin/aulas/nova', `/admin/aulas/${ids['l']}/editar`, '/admin/simulados/novo', `/admin/simulados/${ids['e']}/editar`, '/admin/materiais', '/admin/materiais/1', '/admin/dicionario', '/admin/importar', '/admin/relatorios', '/admin/indicadores', '/admin/ia', '/admin/fontes-legais', '/admin/equipe', '/admin/auditoria'];
+  const ADMIN = () => ['/admin', '/admin/revisoes', `/admin/revisoes/${ids['draft']}`, `/admin/revisoes/${ids['rev']}`, `/admin/revisoes/${ids['ok']}`, '/admin/conteudo', '/admin/avisos', '/admin/questoes/nova', `/admin/questoes/${ids['draft']}/editar`, '/admin/aulas/nova', `/admin/aulas/${ids['l']}/editar`, '/admin/simulados/novo', `/admin/simulados/${ids['e']}/editar`, '/admin/materiais', '/admin/materiais/1', '/admin/dicionario', '/admin/pacotes', '/admin/pacotes/1', '/admin/importar', '/admin/relatorios', '/admin/indicadores', '/admin/ia', '/admin/fontes-legais', '/admin/equipe', '/admin/auditoria'];
 
   it('visitante: boas-vindas, criar conta e entrar', async (t) => { if (skip) return t.skip('Playwright/Chromium indisponível');
     const a = await crawl(null, ['/']); const b = await crawl(null, ['/'], { open: (p) => p.click('button:has-text("Já tenho conta")') }); const c = await crawl(null, ['/admin']);

@@ -31,7 +31,7 @@ const n = (db: Db, sql: string, ...a: any[]) => (db.prepare(sql).get(...a) as { 
 describe('migração da estrutura: o aluno não percebe', () => {
   let db: Db; let close: () => void; let w: World; let now = new Date('2026-12-19T14:00:00Z');
   before(async () => {
-    db = old().db; assert.deepEqual(migrate(db).applied, ['0022_curriculum_tree', '0023_answer_registry', '0024_content_links', '0025_content_engine', '0026_engine_history']); seedContent(db, goals); organizeContent(db, enemCurriculum); // como numa partida do servidor
+    db = old().db; assert.deepEqual(migrate(db).applied, ['0022_curriculum_tree', '0023_answer_registry', '0024_content_links', '0025_content_engine', '0026_engine_history', '0027_content_packages']); seedContent(db, goals); organizeContent(db, enemCurriculum); // como numa partida do servidor
     const srv = createApp({ config: loadConfig({}), db, clock: () => now }); await new Promise<void>((r) => srv.listen(0, '127.0.0.1', r)); const url = `http://127.0.0.1:${(srv.address() as any).port}`;
     w = { db, client: () => new Client(url) as any, setNow: (d) => { now = d; } }; close = () => { srv.closeAllConnections(); srv.close(); db.close(); };
   });
@@ -76,7 +76,7 @@ describe('migração da estrutura: se algo der errado', () => {
     assert.throws(() => migrate(db), /0022_curriculum_tree desfeita[\s\S]*lesson_blocks aponta para lessons inexistente/); assert.equal(dump(db), before); assert.equal((db.prepare('PRAGMA foreign_keys').get() as any).foreign_keys, 1); db.close();
   });
   it('volta: a cópia feita antes de migrar tem exatamente o banco antigo', () => {
-    const { db, dir } = old(); const before = dump(db); assert.deepEqual(pendingOnExisting(db), ['0022_curriculum_tree', '0023_answer_registry', '0024_content_links', '0025_content_engine', '0026_engine_history']); const name = backupBeforeMigration(db, dir, '0022_curriculum_tree'); migrate(db); assert.deepEqual(pendingOnExisting(db), []); db.close();
+    const { db, dir } = old(); const before = dump(db); assert.deepEqual(pendingOnExisting(db), ['0022_curriculum_tree', '0023_answer_registry', '0024_content_links', '0025_content_engine', '0026_engine_history', '0027_content_packages']); const name = backupBeforeMigration(db, dir, '0022_curriculum_tree'); migrate(db); assert.deepEqual(pendingOnExisting(db), []); db.close();
     const f = path.join(dir, name); assert.equal(fs.statSync(f).mode & 0o777, 0o600); const copy = openDb(f); assert.equal(dump(copy), before); copy.close();
     assert.deepEqual(pendingOnExisting(openDb(':memory:')), [], 'banco novo não gera cópia');
   });

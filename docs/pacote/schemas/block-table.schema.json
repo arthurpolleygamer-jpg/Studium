@@ -1,0 +1,55 @@
+{
+ "$id": "studium:scp:1.0.0:block-table",
+ "title": "block-table",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "block_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+  },
+  "type": {
+   "type": "string",
+   "const": "table"
+  },
+  "required": {
+   "type": "boolean"
+  },
+  "data": {
+   "type": "object",
+   "properties": {
+    "headers": {
+     "minItems": 1,
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "maxLength": 300
+     }
+    },
+    "rows": {
+     "minItems": 1,
+     "maxItems": 60,
+     "type": "array",
+     "items": {
+      "maxItems": 10,
+      "type": "array",
+      "items": {
+       "type": "string",
+       "maxLength": 600
+      }
+     }
+    }
+   },
+   "required": [
+    "headers",
+    "rows"
+   ]
+  }
+ },
+ "required": [
+  "block_id",
+  "type",
+  "data"
+ ]
+}

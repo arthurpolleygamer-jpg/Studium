@@ -1,0 +1,105 @@
+{
+ "$id": "studium:scp:1.0.0:lesson",
+ "title": "lesson",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "content_id": {
+   "type": "string",
+   "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+  },
+  "content_type": {
+   "type": "string",
+   "const": "lesson"
+  },
+  "content_version": {
+   "type": "string",
+   "pattern": "^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$"
+  },
+  "schema_version": {
+   "default": "1.0.0",
+   "type": "string",
+   "pattern": "^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$"
+  },
+  "package_id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{2,79}$"
+  },
+  "metadata": {
+   "type": "object",
+   "propertyNames": {
+    "type": "string"
+   },
+   "additionalProperties": {}
+  },
+  "title": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "description": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "curriculum_refs": {
+   "default": [],
+   "maxItems": 10,
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 200
+   }
+  },
+  "xp_reward": {
+   "default": 20,
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 200
+  },
+  "blocks": {
+   "minItems": 1,
+   "maxItems": 300,
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "block_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$"
+     },
+     "type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+     },
+     "required": {
+      "type": "boolean"
+     },
+     "data": {}
+    },
+    "required": [
+     "block_id",
+     "type"
+    ]
+   }
+  },
+  "references": {
+   "maxItems": 50,
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 500
+   }
+  }
+ },
+ "required": [
+  "content_id",
+  "content_type",
+  "content_version",
+  "title",
+  "description",
+  "blocks"
+ ]
+}

@@ -1,0 +1,186 @@
+{
+ "$id": "studium:scp:1.0.0:manifest",
+ "title": "manifest",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "format": {
+   "type": "string",
+   "const": "studium-content-package"
+  },
+  "format_version": {
+   "type": "string",
+   "pattern": "^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$"
+  },
+  "package_id": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9-]{2,79}$"
+  },
+  "package_version": {
+   "type": "string",
+   "pattern": "^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$"
+  },
+  "name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "description": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000
+  },
+  "language": {
+   "type": "string",
+   "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+  },
+  "author": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "url": {
+     "type": "string",
+     "maxLength": 500,
+     "pattern": "^https:\\/\\/[^\\s\"'<>()]+$"
+    }
+   },
+   "required": [
+    "name"
+   ]
+  },
+  "created_at": {
+   "type": "string"
+  },
+  "updated_at": {
+   "type": "string"
+  },
+  "content_types": {
+   "maxItems": 8,
+   "type": "array",
+   "items": {
+    "type": "string",
+    "enum": [
+     "curriculum",
+     "lessons",
+     "questions",
+     "activities",
+     "assessments",
+     "learning_paths",
+     "media",
+     "references"
+    ]
+   }
+  },
+  "subjects": {
+   "maxItems": 50,
+   "type": "array",
+   "items": {
+    "type": "string",
+    "maxLength": 120
+   }
+  },
+  "counts": {
+   "type": "object",
+   "propertyNames": {
+    "type": "string"
+   },
+   "additionalProperties": {
+    "type": "integer",
+    "minimum": 0,
+    "maximum": 9007199254740991
+   }
+  },
+  "dependencies": {
+   "default": [],
+   "maxItems": 20,
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "package_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{2,79}$"
+     },
+     "version": {
+      "type": "string",
+      "pattern": "^(?:>=|\\^)?\\d+\\.\\d+\\.\\d+$"
+     }
+    },
+    "required": [
+     "package_id",
+     "version"
+    ]
+   }
+  },
+  "update_policy": {
+   "default": "review",
+   "type": "string",
+   "const": "review"
+  },
+  "authoring_tool": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "ai",
+      "human",
+      "mixed"
+     ]
+    }
+   },
+   "required": [
+    "name",
+    "kind"
+   ]
+  },
+  "rights": {
+   "type": "object",
+   "properties": {
+    "license": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    },
+    "note": {
+     "type": "string",
+     "maxLength": 500
+    }
+   },
+   "required": [
+    "license"
+   ]
+  },
+  "entry_points": {
+   "type": "object",
+   "propertyNames": {
+    "type": "string"
+   },
+   "additionalProperties": {
+    "type": "string"
+   }
+  }
+ },
+ "required": [
+  "format",
+  "format_version",
+  "package_id",
+  "package_version",
+  "name",
+  "description",
+  "language",
+  "author",
+  "created_at",
+  "updated_at",
+  "content_types"
+ ]
+}

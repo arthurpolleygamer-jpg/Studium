@@ -1,0 +1,100 @@
+{
+  "content_id": "aula-001",
+  "content_type": "lesson",
+  "schema_version": "1.0.0",
+  "content_version": "1.0.0",
+  "title": "Porcentagem com desenho",
+  "description": "Ver a porcentagem como partes de um quadro de cem casas.",
+  "curriculum_refs": [
+    "porcentagem"
+  ],
+  "blocks": [
+    {
+      "block_id": "b1",
+      "type": "heading",
+      "data": {
+        "text": "Um quadro de cem casas",
+        "level": 2
+      }
+    },
+    {
+      "block_id": "b2",
+      "type": "paragraph",
+      "data": {
+        "text": "Imagine um quadro com **100 casas**. Pintar 25 casas é pintar **25%** do quadro."
+      }
+    },
+    {
+      "block_id": "b3",
+      "type": "image",
+      "data": {
+        "file": "media/images/quadro-25.png",
+        "alt": "Quadro de dez por dez casas com 25 casas pintadas",
+        "caption": "25 casas de 100: 25%"
+      }
+    },
+    {
+      "block_id": "b4",
+      "type": "formula",
+      "data": {
+        "notation": "latex",
+        "expression": "p\\% = \\frac{p}{100}"
+      }
+    },
+    {
+      "block_id": "b5",
+      "type": "example",
+      "data": {
+        "title": "Exemplo",
+        "body": "25% de 80 é $\\frac{25}{100} \\times 80 = 20$."
+      }
+    },
+    {
+      "block_id": "b6",
+      "type": "table",
+      "data": {
+        "headers": [
+          "Porcentagem",
+          "Fração"
+        ],
+        "rows": [
+          [
+            "50%",
+            "1/2"
+          ],
+          [
+            "25%",
+            "1/4"
+          ],
+          [
+            "10%",
+            "1/10"
+          ]
+        ]
+      }
+    },
+    {
+      "block_id": "b7",
+      "type": "callout",
+      "data": {
+        "variant": "tip",
+        "title": "Atalho",
+        "body": "Para achar 10%, divida por 10."
+      }
+    },
+    {
+      "block_id": "b8",
+      "type": "question_reference",
+      "data": {
+        "question_id": "questao-001"
+      }
+    },
+    {
+      "block_id": "b9",
+      "type": "question_reference",
+      "data": {
+        "question_id": "questao-002"
+      }
+    }
+  ]
+}
