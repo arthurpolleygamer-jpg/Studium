@@ -1,0 +1,93 @@
+{
+ "file": "apostila.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Física: dinâmica e energia",
+  "As leis de Newton",
+  "Força de atrito",
+  "Exercícios",
+  "Gabarito"
+ ],
+ "paragraphs": [
+  "A primeira lei de Newton afirma que um corpo permanece em repouso ou em movimento retilíneo uniforme se a força resultante sobre ele for nula.",
+  "A segunda lei relaciona a força resultante, a massa e a aceleração:",
+  "O atrito é a força que se opõe ao deslizamento entre superfícies em contato. Ele depende da força normal e do coeficiente de atrito."
+ ],
+ "tables": [
+  [
+   [
+    "Superfícies",
+    "Estático",
+    "Cinético"
+   ],
+   [
+    "Borracha e asfalto",
+    "0,85",
+    "0,65"
+   ],
+   [
+    "Aço e gelo",
+    "0,03",
+    "0,02"
+   ],
+   [
+    "Madeira e madeira",
+    "0,40",
+    "0,20"
+   ]
+  ]
+ ],
+ "formulas": [
+  "F = ma"
+ ],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Um bloco de 4 kg é puxado por uma força resultante de 12 N. Determine a aceleração do bloco.",
+   "options": [
+    "2 m/s²",
+    "3 m/s²",
+    "8 m/s²",
+    "48 m/s²"
+   ],
+   "key": "B",
+   "topic": "leis-de-newton"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Uma bola de 0,5 kg cai de uma altura de 20 m. Desprezando o atrito com o ar, calcule a energia cinética ao tocar o solo. Use g = 10 m/s².",
+   "options": [
+    "10 J",
+    "50 J",
+    "100 J",
+    "200 J"
+   ],
+   "key": "C",
+   "topic": "conservacao-da-energia",
+   "alsoOk": [
+    "trabalho-e-potencia"
+   ]
+  },
+  {
+   "number": "3",
+   "kind": "discursive",
+   "statement": "Defina inércia e dê um exemplo do cotidiano.",
+   "options": [],
+   "key": null,
+   "topic": "leis-de-newton"
+  }
+ ],
+ "duplicates": [],
+ "sections": [
+  {
+   "title": "As leis de Newton",
+   "topic": "leis-de-newton"
+  },
+  {
+   "title": "Força de atrito",
+   "topic": "atrito-e-equilibrio"
+  }
+ ]
+}

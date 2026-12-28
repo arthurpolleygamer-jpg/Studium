@@ -1,0 +1,51 @@
+{
+ "file": "bagunca.txt",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Simulado rapido - geografia/historia"
+ ],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "O fuso horario de Brasilia esta 3 horas atrasado em relacao a Greenwich. Quando sao 15h em Greenwich, que horas sao em Brasilia?",
+   "options": [
+    "10h",
+    "12h",
+    "15h",
+    "18h"
+   ],
+   "key": "B",
+   "topic": "coordenadas-e-fusos"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "A abolicao da escravidao no Brasil foi oficializada por qual lei?",
+   "options": [
+    "Lei do Ventre Livre",
+    "Lei dos Sexagenarios",
+    "Lei Aurea",
+    "Lei de Terras"
+   ],
+   "key": "C",
+   "topic": "abolicao"
+  },
+  {
+   "number": "3",
+   "kind": "discursive",
+   "statement": "Cite duas consequencias do desmatamento para os rios.",
+   "options": [],
+   "key": null,
+   "topic": "agua-e-bacias-hidrograficas",
+   "answer": "assoreamento e perda da mata ciliar.",
+   "alsoOk": [
+    "problemas-ambientais"
+   ]
+  }
+ ],
+ "duplicates": []
+}

@@ -1,0 +1,51 @@
+{
+ "file": "planilha.csv",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Qual vírus transmite a dengue?",
+   "options": [
+    "Zika",
+    "DENV",
+    "HIV",
+    "Influenza"
+   ],
+   "key": "B",
+   "topic": "doencas-e-prevencao",
+   "explanation": "O DENV é o vírus da dengue."
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "As vacinas estimulam a produção de",
+   "options": [
+    "glicose",
+    "anticorpos",
+    "hemoglobina",
+    "insulina"
+   ],
+   "key": "B",
+   "topic": "vacinas-e-imunidade"
+  },
+  {
+   "number": "3",
+   "kind": "objective",
+   "statement": "Quanto é 7 x 8?",
+   "options": [
+    "54",
+    "56",
+    "58",
+    "64"
+   ],
+   "key": null,
+   "topic": null
+  }
+ ],
+ "duplicates": []
+}

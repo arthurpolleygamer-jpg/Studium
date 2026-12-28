@@ -1,0 +1,90 @@
+{
+ "file": "concurso.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Prova de Seleção",
+  "LÍNGUA PORTUGUESA",
+  "MATEMÁTICA",
+  "GABARITO OFICIAL"
+ ],
+ "paragraphs": [],
+ "tables": [
+  [
+   [
+    "Dia",
+    "Atendimentos"
+   ],
+   [
+    "Segunda",
+    "42"
+   ],
+   [
+    "Terça",
+    "38"
+   ],
+   [
+    "Quarta",
+    "40"
+   ]
+  ]
+ ],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Assinale a alternativa em que o conectivo destacado expressa ideia de oposição: \"Estudou muito, MAS não passou.\"",
+   "options": [
+    "adição",
+    "causa",
+    "adversidade",
+    "conclusão"
+   ],
+   "key": "C",
+   "topic": "coesao-e-conectivos"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Na frase \"Ele chegou tarde porque perdeu o ônibus\", a oração iniciada por \"porque\" indica",
+   "options": [
+    "tempo.",
+    "causa.",
+    "condição.",
+    "finalidade."
+   ],
+   "key": "B",
+   "topic": "coesao-e-conectivos"
+  },
+  {
+   "number": "3",
+   "kind": "objective",
+   "statement": "O quadro mostra o número de atendimentos de um posto de saúde.\nDia | Atendimentos\nSegunda | 42\nTerça | 38\nQuarta | 40\nA média diária de atendimentos foi igual a",
+   "options": [
+    "38.",
+    "39.",
+    "40.",
+    "42."
+   ],
+   "key": "C",
+   "topic": "media-mediana-e-moda",
+   "alsoOk": [
+    "graficos-e-tabelas"
+   ]
+  },
+  {
+   "number": "4",
+   "kind": "objective",
+   "statement": "Uma torneira enche um tanque em 6 horas, e outra enche o mesmo tanque em 3 horas. Abertas juntas, em quantas horas elas enchem o tanque?",
+   "options": [
+    "1 hora",
+    "2 horas",
+    "4,5 horas",
+    "9 horas"
+   ],
+   "key": "B",
+   "topic": null
+  }
+ ],
+ "duplicates": []
+}

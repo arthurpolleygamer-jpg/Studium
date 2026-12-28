@@ -1,0 +1,54 @@
+{
+ "file": "resumo.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Imunidade e vacinas",
+  "Defesa do corpo",
+  "Verifique o que aprendeu"
+ ],
+ "paragraphs": [
+  "O sistema imunológico reconhece agentes estranhos e produz anticorpos contra eles.",
+  "Atenção: vacina previne, soro trata."
+ ],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "judgment",
+   "statement": "A vacina contém o antígeno enfraquecido ou inativado.",
+   "options": [
+    "Certo",
+    "Errado"
+   ],
+   "key": "C",
+   "topic": "vacinas-e-imunidade"
+  },
+  {
+   "number": "2",
+   "kind": "discursive",
+   "statement": "O que são células de memória?",
+   "options": [],
+   "key": null,
+   "topic": "vacinas-e-imunidade"
+  },
+  {
+   "number": "3",
+   "kind": "discursive",
+   "statement": "Relacione a queda da vacinação ao retorno de doenças como o sarampo.",
+   "options": [],
+   "key": null,
+   "topic": "vacinas-e-imunidade",
+   "alsoOk": [
+    "doencas-e-prevencao"
+   ]
+  }
+ ],
+ "duplicates": [],
+ "sections": [
+  {
+   "title": "Defesa do corpo",
+   "topic": "vacinas-e-imunidade"
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "file": "sem-gabarito.txt",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "LISTA DE REVISÃO - PROFESSORA ANA"
+ ],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Assinale a alternativa em que todas as palavras são oxítonas.",
+   "options": [
+    "café, sofá, você",
+    "mesa, lápis, caderno",
+    "árvore, médico, rápido",
+    "amor, livro, porta"
+   ],
+   "key": null,
+   "topic": null
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Qual das figuras de linguagem aparece em \"A cidade acordou cansada\"?",
+   "options": [
+    "metonímia",
+    "personificação",
+    "hipérbole",
+    "eufemismo"
+   ],
+   "key": null,
+   "topic": "figuras-de-linguagem"
+  },
+  {
+   "number": "3",
+   "kind": "objective",
+   "statement": "O relevo brasileiro é formado principalmente por planaltos, planícies e depressões. Observe o mapa e indique a região em que predominam as planícies.",
+   "options": [
+    "Serra da Mantiqueira",
+    "Pantanal",
+    "Chapada Diamantina",
+    "Serra do Mar"
+   ],
+   "key": null,
+   "topic": "relevo-e-solos"
+  }
+ ],
+ "duplicates": []
+}

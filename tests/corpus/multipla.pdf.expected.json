@@ -1,0 +1,130 @@
+{
+ "file": "multipla.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Simulado geral",
+  "Gabarito"
+ ],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Uma loja aumentou o preço de uma camisa de R$ 80,00 em 15%. Depois do aumento, um cliente obteve um desconto de 10% no caixa. Quanto ele pagou pela camisa?",
+   "options": [
+    "R$ 82,80",
+    "R$ 84,00",
+    "R$ 86,40",
+    "R$ 88,00",
+    "R$ 92,00"
+   ],
+   "key": "A",
+   "topic": "porcentagem"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Em uma cadeia alimentar de um lago, as algas são produtoras, pequenos crustáceos se alimentam delas e os peixes se alimentam dos crustáceos. Nessa cadeia alimentar, os crustáceos ocupam o nível de",
+   "options": [
+    "produtores.",
+    "consumidores primários.",
+    "consumidores secundários.",
+    "decompositores.",
+    "predadores de topo."
+   ],
+   "key": "B",
+   "topic": "cadeias-e-teias-alimentares"
+  },
+  {
+   "number": "3",
+   "kind": "objective",
+   "statement": "Um capital de R$ 2.000,00 foi aplicado a juros simples, a uma taxa de 1,5% ao mês. Qual é o montante ao final de 8 meses?",
+   "options": [
+    "R$ 2.120,00",
+    "R$ 2.180,00",
+    "R$ 2.240,00",
+    "R$ 2.300,00",
+    "R$ 2.420,00"
+   ],
+   "key": "C",
+   "topic": "juros-simples-e-compostos"
+  },
+  {
+   "number": "4",
+   "kind": "objective",
+   "statement": "Um dado comum é lançado duas vezes. Qual é a probabilidade de que a soma dos resultados seja igual a 7?",
+   "options": [
+    "1/12",
+    "1/9",
+    "1/6",
+    "5/36",
+    "1/4"
+   ],
+   "key": "C",
+   "topic": "probabilidade"
+  },
+  {
+   "number": "5",
+   "kind": "objective",
+   "statement": "Um veículo parte do repouso e atinge 72 km/h em 10 segundos, em linha reta. Qual foi a aceleração média do veículo nesse trecho?",
+   "options": [
+    "1 m/s²",
+    "2 m/s²",
+    "5 m/s²",
+    "7,2 m/s²",
+    "10 m/s²"
+   ],
+   "key": "B",
+   "topic": "velocidade-e-aceleracao"
+  },
+  {
+   "number": "6",
+   "kind": "objective",
+   "statement": "De quantas maneiras diferentes cinco pessoas podem sentar em uma fila de cinco cadeiras?",
+   "options": [
+    "5",
+    "25",
+    "60",
+    "120",
+    "3125"
+   ],
+   "key": "D",
+   "topic": "contagem"
+  },
+  {
+   "number": "7",
+   "kind": "objective",
+   "statement": "As notas de um estudante em cinco provas foram 6, 7, 7, 8 e 9. Calcule a mediana e a moda dessas notas.",
+   "options": [
+    "mediana 7 e moda 7",
+    "mediana 7,4 e moda 7",
+    "mediana 8 e moda 9",
+    "mediana 7 e moda 8",
+    "mediana 6 e moda 7"
+   ],
+   "key": "A",
+   "topic": "media-mediana-e-moda"
+  },
+  {
+   "number": "8",
+   "kind": "objective",
+   "statement": "A mata atlântica já cobriu grande parte do litoral brasileiro. A principal causa histórica de sua redução foi",
+   "options": [
+    "a queda natural da fertilidade do solo.",
+    "a ocupação urbana e a exploração agrícola.",
+    "o avanço do mar sobre a costa.",
+    "a ausência de chuvas na região.",
+    "a competição com espécies do cerrado."
+   ],
+   "key": "B",
+   "topic": "biomas",
+   "alsoOk": [
+    "dominios-brasileiros",
+    "problemas-ambientais"
+   ]
+  }
+ ],
+ "duplicates": []
+}

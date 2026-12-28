@@ -1,0 +1,62 @@
+{
+ "file": "tabelas.docx",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Tratamento da informação"
+ ],
+ "paragraphs": [],
+ "tables": [
+  [
+   [
+    "Mês",
+    "Livros"
+   ],
+   [
+    "Março",
+    "120"
+   ],
+   [
+    "Abril",
+    "150"
+   ],
+   [
+    "Maio",
+    "90"
+   ]
+  ]
+ ],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "A tabela mostra a quantidade de livros emprestados por uma biblioteca em três meses.\nMês | Livros\nMarço | 120\nAbril | 150\nMaio | 90\nDe acordo com a tabela, qual foi a média mensal de empréstimos?",
+   "options": [
+    "100",
+    "110",
+    "120",
+    "150"
+   ],
+   "key": "C",
+   "topic": "media-mediana-e-moda",
+   "explanation": "a soma dos três meses é 360, e 360 dividido por 3 é 120.",
+   "alsoOk": [
+    "graficos-e-tabelas"
+   ]
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Usando os dados da mesma tabela, em qual mês houve menos empréstimos?",
+   "options": [
+    "Março",
+    "Abril",
+    "Maio",
+    "Nenhum"
+   ],
+   "key": "C",
+   "topic": "graficos-e-tabelas"
+  }
+ ],
+ "duplicates": []
+}

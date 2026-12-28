@@ -1,0 +1,82 @@
+{
+ "file": "integral.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Porcentagem no dia a dia",
+  "Exercícios",
+  "Gabarito"
+ ],
+ "paragraphs": [
+  "Porcentagem é uma forma de comparar uma parte com o total, tomando o total como 100. Um desconto de 25% significa que, a cada R$ 100, o cliente deixa de pagar R$ 25.",
+  "Exemplo: um aumento de 10% sobre R$ 50 acrescenta R$ 5, e o novo preço é R$ 55."
+ ],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Uma mochila de R$ 120 foi vendida com desconto de 25%. Quantos por cento do preço original o cliente pagou?",
+   "options": [
+    "25%",
+    "50%",
+    "75%",
+    "95%"
+   ],
+   "key": "C",
+   "topic": "porcentagem"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Uma mochila de R$ 120 foi vendida, com desconto de 25%. Quantos por cento do preço original o cliente pagou?",
+   "options": [
+    "95%",
+    "75%",
+    "50%",
+    "25%"
+   ],
+   "key": "B",
+   "topic": "porcentagem"
+  },
+  {
+   "number": "3",
+   "kind": "objective",
+   "statement": "Em um campeonato, cada equipe joga uma vez contra todas as outras. Com 6 equipes, quantos jogos são realizados ao todo?",
+   "options": [
+    "6",
+    "12",
+    "15",
+    "30"
+   ],
+   "key": "C",
+   "topic": "contagem"
+  },
+  {
+   "number": "4",
+   "kind": "objective",
+   "statement": "O salário de Ana sofreu um aumento de 8% e passou a ser de R$ 2.160. Qual era o salário antes do aumento?",
+   "options": [
+    "R$ 1.900",
+    "R$ 2.000",
+    "R$ 2.080",
+    "R$ 2.152"
+   ],
+   "key": null,
+   "topic": "porcentagem"
+  }
+ ],
+ "duplicates": [
+  {
+   "a": "1",
+   "b": "2",
+   "match": "equivalent"
+  }
+ ],
+ "sections": [
+  {
+   "title": "Porcentagem no dia a dia",
+   "topic": "porcentagem"
+  }
+ ]
+}

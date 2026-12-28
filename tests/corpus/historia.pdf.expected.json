@@ -1,0 +1,63 @@
+{
+ "file": "historia.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Lista de História e Sociologia"
+ ],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "A abolição da escravidão foi oficializada durante o",
+   "options": [
+    "Brasil Colônia.",
+    "Segundo Reinado.",
+    "Governo Provisório.",
+    "Estado Novo."
+   ],
+   "key": "B",
+   "topic": "abolicao",
+   "alsoOk": [
+    "segundo-reinado"
+   ]
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Segundo o texto, a Lei Áurea",
+   "options": [
+    "garantiu terra aos libertos.",
+    "resolveu a desigualdade racial.",
+    "não foi acompanhada de políticas de inclusão.",
+    "foi revogada no ano seguinte."
+   ],
+   "key": "C",
+   "topic": "abolicao"
+  },
+  {
+   "number": "3",
+   "kind": "objective",
+   "statement": "O período conhecido como ditadura militar, no Brasil, teve início em",
+   "options": [
+    "1930.",
+    "1945.",
+    "1964.",
+    "1985."
+   ],
+   "key": "C",
+   "topic": "ditadura-militar"
+  },
+  {
+   "number": "4",
+   "kind": "discursive",
+   "statement": "Explique o que é democracia direta.",
+   "options": [],
+   "key": null,
+   "topic": "democracia-e-movimentos-sociais"
+  }
+ ],
+ "duplicates": []
+}

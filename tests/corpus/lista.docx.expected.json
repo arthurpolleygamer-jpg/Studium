@@ -1,0 +1,50 @@
+{
+ "file": "lista.docx",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Lista de química"
+ ],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Na destilação simples, a separação dos componentes de uma mistura homogênea ocorre por causa da diferença de",
+   "options": [
+    "densidade.",
+    "ponto de ebulição.",
+    "massa molar.",
+    "solubilidade em óleo."
+   ],
+   "key": "B",
+   "topic": "misturas-e-separacao"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "O número atômico de um elemento corresponde ao número de",
+   "options": [
+    "nêutrons.",
+    "prótons.",
+    "elétrons de valência.",
+    "partículas do núcleo."
+   ],
+   "key": "B",
+   "topic": "modelos-atomicos",
+   "alsoOk": [
+    "tabela-periodica"
+   ]
+  },
+  {
+   "number": "3",
+   "kind": "discursive",
+   "statement": "Escreva a equação balanceada da combustão completa do metano, CH₄.",
+   "options": [],
+   "key": null,
+   "topic": "balanceamento"
+  }
+ ],
+ "duplicates": []
+}

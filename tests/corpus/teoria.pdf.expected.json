@@ -1,0 +1,32 @@
+{
+ "file": "teoria.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Ecologia",
+  "Cadeias alimentares",
+  "Níveis tróficos",
+  "Pirâmides ecológicas",
+  "Referências"
+ ],
+ "paragraphs": [
+  "Uma cadeia alimentar é definida como a sequência de seres vivos em que cada um serve de alimento para o seguinte. O fluxo de energia segue um único sentido, dos produtores para os consumidores.",
+  "Exemplo: o capim é comido pelo gafanhoto, que é comido pelo sapo, que é comido pela cobra.",
+  "Observação: os decompositores atuam em todos os níveis e devolvem os nutrientes ao ambiente.",
+  "Cada posição na cadeia recebe o nome de nível trófico. Os produtores ocupam o primeiro nível, e os consumidores primários ocupam o segundo nível.",
+  "Produtores: plantas e algas.",
+  "Consumidores: animais que se alimentam de outros seres.",
+  "Decompositores: fungos e bactérias.",
+  "A pirâmide de energia mostra quanto da energia passa de um nível para o outro. Apenas cerca de dez por cento da energia é transferida, e o restante se perde na forma de calor.",
+  "SOUZA, Maria. Ecologia para o ensino médio. Manaus: Editora Modelo, 2018."
+ ],
+ "tables": [],
+ "formulas": [],
+ "questions": [],
+ "duplicates": [],
+ "sections": [
+  {
+   "title": "Cadeias alimentares",
+   "topic": "cadeias-e-teias-alimentares"
+  }
+ ]
+}

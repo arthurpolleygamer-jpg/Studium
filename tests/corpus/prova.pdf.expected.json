@@ -1,0 +1,84 @@
+{
+ "file": "prova.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "COLÉGIO MODELO: AVALIAÇÃO BIMESTRAL",
+  "GABARITO"
+ ],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Leia o trecho a seguir.\n\"O vento assobiava segredos nas frestas da janela.\"\nNesse trecho, a figura de linguagem que atribui ação humana a um ser inanimado é a",
+   "options": [
+    "metáfora.",
+    "personificação.",
+    "antítese.",
+    "ironia.",
+    "comparação."
+   ],
+   "key": "B",
+   "topic": "figuras-de-linguagem"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Um produto custava R$ 250,00 e passou a custar R$ 300,00. Qual foi o percentual de aumento em relação ao preço inicial?",
+   "options": [
+    "5%",
+    "16,7%",
+    "20%",
+    "50%",
+    "83,3%"
+   ],
+   "key": "C",
+   "topic": "porcentagem"
+  },
+  {
+   "number": "3",
+   "kind": "objective",
+   "statement": "Durante a Era Vargas, foi criada a Consolidação das Leis do Trabalho, que reuniu normas sobre jornada, férias e salário. Em que ano ela foi decretada?",
+   "options": [
+    "1930",
+    "1934",
+    "1937",
+    "1943",
+    "1945"
+   ],
+   "key": "D",
+   "topic": "era-vargas"
+  },
+  {
+   "number": "4",
+   "kind": "objective",
+   "statement": "No cruzamento de dois indivíduos heterozigotos para uma característica com dominância completa, a proporção esperada de descendentes com o fenótipo dominante é de",
+   "options": [
+    "1/4.",
+    "1/2.",
+    "3/4.",
+    "2/3.",
+    "1."
+   ],
+   "key": "C",
+   "topic": null
+  },
+  {
+   "number": "5",
+   "kind": "objective",
+   "statement": "A função f(x) = 3x + 5 representa o custo, em reais, de uma corrida de x quilômetros. Qual é o coeficiente angular da reta que representa essa função?",
+   "options": [
+    "3",
+    "5",
+    "8",
+    "15",
+    "53"
+   ],
+   "key": "A",
+   "topic": "funcoes-1-grau"
+  }
+ ],
+ "duplicates": []
+}

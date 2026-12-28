@@ -1,0 +1,48 @@
+{
+ "file": "vf.docx",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Certo ou errado"
+ ],
+ "paragraphs": [
+  "Julgue os itens a seguir."
+ ],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "judgment",
+   "statement": "A respiração celular ocorre apenas em células animais.",
+   "options": [
+    "Certo",
+    "Errado"
+   ],
+   "key": "E",
+   "topic": null
+  },
+  {
+   "number": "2",
+   "kind": "judgment",
+   "statement": "Em um triângulo retângulo, o quadrado da hipotenusa é igual à soma dos quadrados dos catetos.",
+   "options": [
+    "Certo",
+    "Errado"
+   ],
+   "key": "C",
+   "topic": null
+  },
+  {
+   "number": "3",
+   "kind": "judgment",
+   "statement": "O clima é o estado momentâneo da atmosfera em um lugar.",
+   "options": [
+    "Certo",
+    "Errado"
+   ],
+   "key": null,
+   "topic": "clima"
+  }
+ ],
+ "duplicates": []
+}

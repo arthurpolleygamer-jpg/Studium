@@ -1,0 +1,40 @@
+{
+ "file": "figuras.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Geometria"
+ ],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Observe a figura, que representa um terreno retangular.\nSabendo que os lados medem 20 m e 8 m, qual é a área do terreno?",
+   "options": [
+    "28 m²",
+    "56 m²",
+    "160 m²",
+    "320 m²"
+   ],
+   "key": "C",
+   "topic": null,
+   "image": true
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Um triângulo retângulo tem catetos de 6 cm e 8 cm. Quanto mede a hipotenusa?",
+   "options": [
+    "7 cm",
+    "10 cm",
+    "14 cm",
+    "48 cm"
+   ],
+   "key": "B",
+   "topic": null
+  }
+ ],
+ "duplicates": []
+}

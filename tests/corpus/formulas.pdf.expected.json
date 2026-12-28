@@ -1,0 +1,72 @@
+{
+ "file": "formulas.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Exercícios de álgebra",
+  "Fórmulas de apoio"
+ ],
+ "paragraphs": [
+  "A solução geral da equação do segundo grau usa o discriminante.",
+  "A área do círculo de raio r é dada pela expressão abaixo."
+ ],
+ "tables": [],
+ "formulas": [
+  "Δ = b² − 4ac",
+  "A = πr²"
+ ],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Quais são as raízes da equação x² − 5x + 6 = 0?",
+   "options": [
+    "1 e 6",
+    "2 e 3",
+    "−2 e −3",
+    "−1 e 6"
+   ],
+   "key": "B",
+   "topic": "funcoes-do-2-grau"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "O valor de √144 + 2³ é",
+   "options": [
+    "18",
+    "20",
+    "24",
+    "152"
+   ],
+   "key": "B",
+   "topic": "operacoes-e-fracoes"
+  },
+  {
+   "number": "3",
+   "kind": "objective",
+   "statement": "Resolva a expressão 3/4 + 1/2 e assinale o resultado.",
+   "options": [
+    "4/6",
+    "5/4",
+    "3/8",
+    "1/2"
+   ],
+   "key": "B",
+   "topic": "operacoes-e-fracoes"
+  },
+  {
+   "number": "4",
+   "kind": "objective",
+   "statement": "Na reação 2 H₂ + O₂ → 2 H₂O, quantos mols de água são formados a partir de 4 mols de gás hidrogênio?",
+   "options": [
+    "1",
+    "2",
+    "4",
+    "8"
+   ],
+   "key": "C",
+   "topic": "estequiometria"
+  }
+ ],
+ "duplicates": []
+}

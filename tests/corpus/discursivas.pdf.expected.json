@@ -1,0 +1,41 @@
+{
+ "file": "discursivas.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Questões discursivas"
+ ],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "discursive",
+   "statement": "Explique, em até dez linhas, por que o tráfico de pessoas escravizadas foi central para a economia colonial brasileira.",
+   "options": [],
+   "key": null,
+   "topic": "escravidao-e-resistencia",
+   "answer": "O tráfico fornecia mão de obra para a lavoura de exportação e era, ele próprio, um negócio lucrativo.",
+   "alsoOk": [
+    "economia-colonial"
+   ]
+  },
+  {
+   "number": "2",
+   "kind": "discursive",
+   "statement": "Um trem percorre 180 km em 2 horas e 30 minutos.\na) Calcule a velocidade média em km/h.\nb) Converta esse valor para m/s.",
+   "options": [],
+   "key": null,
+   "topic": "velocidade-e-aceleracao"
+  },
+  {
+   "number": "3",
+   "kind": "discursive",
+   "statement": "Compare a fotossíntese e a respiração celular quanto aos reagentes, aos produtos e ao lugar da célula em que ocorrem.",
+   "options": [],
+   "key": null,
+   "topic": null
+  }
+ ],
+ "duplicates": []
+}

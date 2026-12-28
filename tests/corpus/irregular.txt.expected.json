@@ -1,0 +1,60 @@
+{
+ "file": "irregular.txt",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "EXERCICIOS DE FISICA turma 2B"
+ ],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Um corpo de massa 5 kg sofre a ação de uma força resultante de 20 N. Qual a aceleração?",
+   "options": [
+    "2 m/s²",
+    "4 m/s²",
+    "5 m/s²",
+    "100 m/s²"
+   ],
+   "key": "B",
+   "topic": "leis-de-newton"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "A unidade de potencia elétrica no SI é o",
+   "options": [
+    "joule",
+    "watt",
+    "volt",
+    "ohm"
+   ],
+   "key": "B",
+   "topic": "trabalho-e-potencia",
+   "alsoOk": [
+    "conservacao-da-energia",
+    "fontes-de-energia"
+   ]
+  },
+  {
+   "number": "3",
+   "kind": "objective",
+   "statement": "Um chuveiro de 5500 W fica ligado por 2 horas. Qual foi o consumo de energia, em kWh?",
+   "options": [
+    "2,75",
+    "5,5",
+    "11",
+    "5500"
+   ],
+   "key": "C",
+   "topic": "trabalho-e-potencia",
+   "alsoOk": [
+    "conservacao-da-energia",
+    "fontes-de-energia"
+   ]
+  }
+ ],
+ "duplicates": []
+}

@@ -1,0 +1,18 @@
+EXERCICIOS DE FISICA   turma 2B
+1-)   Um corpo de massa 5 kg sofre a ação de uma
+força resultante de 20 N.   Qual a aceleração?
+ A )2 m/s²
+ B )4 m/s²
+ C )5 m/s²
+ D )100 m/s²
+GAB: B
+2-) A unidade de potencia elétrica no SI é o
+ A )joule
+ B )watt
+ C )volt
+ D )ohm
+GAB. B
+3-) Um chuveiro de 5500 W fica ligado por 2 horas.
+Qual foi o consumo de energia, em kWh?
+ A )2,75   B )5,5   C )11   D )5500
+GAB: C

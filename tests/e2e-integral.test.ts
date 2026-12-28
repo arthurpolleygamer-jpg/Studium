@@ -1,0 +1,66 @@
+/**
+ * TESTE INTEGRAL (8ª instrução, seção 8), todo pela interface: PDF → leitura → classificação explicada → repetição → revisão → CMS → trilha → aluno.
+ * Cada papel faz só a sua parte. Para usar OUTRO PDF no passo de leitura, veja docs/validacao.md.
+ */
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import type { Role } from '../src/shared/api';
+import { loadDraftTerms } from '../src/server/modules/engine/dictionary';
+import { Client, startServer, tempDir, type TestServer } from './helpers';
+
+const require = createRequire(import.meta.url); const PASS = 'senha-forte-123'; const PDF = path.join(import.meta.dirname, 'corpus/integral.pdf');
+async function loadBrowser(): Promise<any | null> { for (const spec of ['playwright', '/opt/npm-tools/node_modules/playwright']) { try { return await require(spec).chromium.launch(); } catch { /* próximo */ } } return null; }
+describe('fluxo integral pela interface', { timeout: 240_000 }, () => {
+  let s: TestServer; let browser: any; let skip = false; const errors: string[] = []; const shots = process.env['STUDIUM_SHOTS']; let step = 0; let aluno: Client;
+  const q = (sql: string, ...a: any[]) => s.db.prepare(sql).get(...a) as any;
+  before(async () => {
+    browser = await loadBrowser(); if (!browser) { skip = true; return; } const out = tempDir(); execFileSync('node', ['--disable-warning=ExperimentalWarning', '--import', 'tsx', 'scripts/build-web.ts'], { env: { ...process.env, STUDIUM_WEB_OUT: out }, stdio: 'pipe' });
+    s = await startServer({ webDir: out }); loadDraftTerms(s.db, path.join(import.meta.dirname, '../content-drafts/termos-etapa-1.txt')); for (const r of ['editor', 'reviewer', 'admin'] as Role[]) { await new Client(s.baseUrl).post('/api/auth/register', { name: `Pessoa ${r}`, email: `${r}@t.com`, password: PASS }); s.db.prepare('UPDATE users SET role = ? WHERE email = ?').run(r, `${r}@t.com`); }
+    aluno = new Client(s.baseUrl); await aluno.post('/api/auth/register', { name: 'Aluno Teste', email: 'aluno@t.com', password: PASS, timezone: 'America/Manaus' }); await aluno.put('/api/me/goal', { goalSlug: 'enem', dailyMinutes: 10 });
+  });
+  after(async () => { await browser?.close(); await s?.close(); });
+  async function staff(role: string) { const c = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' }); const p = await c.newPage(); p.on('pageerror', (e: Error) => errors.push(e.message)); p.on('dialog', (d: any) => void d.accept()); await p.goto(`${s.baseUrl}/admin`); await p.fill('input[type=email]', `${role}@t.com`); await p.fill('input[type=password]', PASS); await p.click('button[type=submit]'); await p.waitForSelector('.navlink'); return p; }
+  const snap = async (p: any, n: string) => { if (!shots) return; await p.waitForTimeout(1400); await p.screenshot({ path: path.join(shots, `integral-${String(++step).padStart(2, '0')}-${n}.png`), fullPage: true }); };
+  const pick = async (p: any, re: RegExp) => { await p.locator('select[name=item] option', { hasText: re }).first().waitFor({ state: 'attached', timeout: 8000 }); const o = await p.locator('select[name=item] option').allInnerTexts(); const i = o.findIndex((x: string) => re.test(x)); assert.ok(i >= 0, `${re} em ${o.join(' | ')}`); await p.selectOption('select[name=item]', { index: i }); await p.waitForTimeout(150); };
+  const right = (p: any) => p.innerText('.pane-class');
+
+  it('do PDF à lição respondida pelo aluno', async (t) => {
+    if (skip) return t.skip('Playwright/Chromium indisponível'); const topic = q("SELECT id, name, subject_id s FROM topics WHERE slug = 'porcentagem'") as { id: number; name: string; s: number };
+    const rev = await staff('reviewer'); await rev.click('text=Dicionário curricular'); await rev.waitForSelector('.terms'); await rev.selectOption('select[name=subject]', String(topic.s)); await rev.selectOption('select[name=topic]', String(topic.id)); await rev.click('button:has-text("Conferi:")'); await rev.waitForSelector('text=Termos conferidos');
+    // 1 e 2: importar e extrair
+    const ed = await staff('editor'); await ed.click('.navlink:has-text("Materiais")'); await ed.setInputFiles('input[type=file]', PDF); await ed.selectOption('select[name=subject]', { label: 'Matemática' }); await ed.click('button:has-text("Enviar e processar")'); await ed.waitForSelector('canvas[data-ready]', { timeout: 25_000 }); assert.match(await ed.innerText('.engine'), /3 páginas · 4 questões, 1 trecho/);
+    // 3 e 4: título, texto, questões, alternativas e gabaritos
+    const url = ed.url(); await pick(ed, /^Porcentagem no dia a dia/); assert.match(await ed.inputValue('.part textarea'), /^Porcentagem é uma forma de comparar/); await pick(ed, /^Questão 1/); assert.equal(await ed.locator('.options-edit textarea').count(), 4); assert.equal(await ed.isChecked('input[aria-label="C é a correta"]'), true); await snap(ed, 'lido');
+    // 5 e 6: classificação sugerida e explicada
+    let r = await right(ed); assert.match(r, /Sugestão do sistema/); assert.ok(r.includes(topic.name)); assert.match(r, /Expressão|Sinônimo|Palavra-chave/); assert.match(r, /pontos/);
+    // 7: repetição apontada, com justificativa; decisão humana
+    assert.match(r, /Repetição para decidir/); assert.match(r, /Mesmo texto; muda só/); assert.equal(await ed.locator('button:text-is("Aprovar")').isDisabled(), true); await ed.click('.pane-class .chip:has-text("É diferente")'); await ed.waitForSelector('.pane-class .chip.on:has-text("É diferente")');
+    await pick(ed, /^Questão 2/); await ed.click('.pane-class .chip:has-text("É repetido")'); await ed.waitForSelector('text=Marcado como repetido: rejeite'); await ed.click('summary:text-is("Rejeitar")'); await ed.fill('input[name=reason]', 'Repete a questão 1.'); await ed.click('button:has-text("Rejeitar item")'); await ed.waitForSelector('text=Item rejeitado.');
+    // 8: incertos ficam pendentes, com o motivo
+    await pick(ed, /^Questão 3/); r = await right(ed); assert.match(r, /Pendente\./); assert.match(r, /Falta escolher o assunto/); await snap(ed, 'incerto'); await pick(ed, /^Questão 4/); assert.match(await right(ed), /Falta o gabarito/); assert.match(await ed.innerText('.pane-item'), /Marque a correta/);
+    // 9: correção humana, observação e histórico
+    await ed.click('input[aria-label="B é a correta"]'); await ed.fill('textarea[name=explanation]', '2.160 dividido por 1,08 é 2.000.'); await ed.click('button:has-text("Salvar correção")'); await ed.waitForSelector('text=Correção salva.'); await ed.waitForSelector('.pane-item .badge:has-text("Revisado")'); await ed.click('summary:has-text("Histórico e observações")'); await ed.fill('textarea[name=note]', 'Conferido com calculadora.'); await ed.click('button:has-text("Guardar observação")'); await ed.waitForSelector('text=Conferido com calculadora.'); assert.match(await right(ed), /gabarito: vazio → B/); await snap(ed, 'historico');
+    // 10: aprovar questão e trecho; 11: rascunhos no CMS
+    await ed.click('button:text-is("Aprovar")'); await ed.waitForSelector('text=Item aprovado.'); await pick(ed, /^Questão 1/); await ed.fill('textarea[name=explanation]', 'Sobram 100% − 25% = 75% do preço.'); await ed.click('button:has-text("Salvar correção")'); await ed.waitForSelector('text=Correção salva.'); if (await ed.locator('.pane-class .chip:has-text("É diferente"):not(.on)').count()) await ed.click('.pane-class .chip:has-text("É diferente")'); await ed.waitForSelector('text=Sem pendências.'); await ed.click('button:text-is("Aprovar")'); await ed.waitForSelector('text=Item aprovado.');
+    await pick(ed, /^Porcentagem no dia a dia/); await ed.click('button:text-is("Aprovar")'); await ed.waitForSelector('text=Item aprovado.'); await ed.click('.chip:has-text("Aprovados (3)")'); await pick(ed, /^Porcentagem no dia a dia/); await ed.click('button:has-text("Transformar em rascunho")'); await ed.waitForSelector('text=Rascunho criado');
+    const cms = async (link: () => Promise<void>, edit: ((p: any) => Promise<void>) | null) => { // editor completa e envia → revisor aprova → admin publica
+      await link(); await ed.waitForSelector('button:has-text("Enviar para revisão")'); const id = Number(ed.url().split('/').pop()); if (edit) { await ed.click('text="Editar"'); await edit(ed); } await ed.goto(`${s.baseUrl}/admin/revisoes/${id}`); await ed.click('button:has-text("Enviar para revisão")'); await ed.waitForSelector('text=Em revisão'); assert.equal(await ed.locator('button:has-text("Aprovar")').count(), 0, 'quem escreveu não aprova');
+      await rev.goto(`${s.baseUrl}/admin/revisoes/${id}`); await rev.click('button:has-text("Aprovar")'); await rev.waitForSelector('text=Aprovado.'); await adm.goto(`${s.baseUrl}/admin/revisoes/${id}`); await adm.click('button:has-text("Publicar")'); await adm.waitForSelector('text=Já está disponível para os estudantes'); await ed.goto(url); await ed.waitForSelector('.panes, .engine'); };
+    const adm = await staff('admin'); const open = async (re: RegExp) => { await ed.click('.chip:has-text("Viraram rascunho")'); await pick(ed, re); await ed.click('text=Abrir o rascunho em Revisões'); };
+    await cms(() => open(/^Porcentagem no dia a dia/), async (p) => { await p.waitForSelector('textarea[name=summary]'); await p.fill('textarea[name=summary]', 'Porcentagem como comparação com 100, em descontos e aumentos.'); await p.click('button:has-text("Salvar")'); await p.waitForURL(/revisoes/, { timeout: 8000 }); });
+    const lesson = q('SELECT id, title FROM lessons ORDER BY id DESC LIMIT 1') as { id: number; title: string }; assert.equal(lesson.title, 'Porcentagem no dia a dia');
+    for (const re of [/^Questão 1/, /^Questão 4/]) { await ed.click('.chip:has-text("Aprovados")'); await pick(ed, re); await ed.waitForSelector('select[name=lesson]'); await ed.selectOption('select[name=lesson]', String(lesson.id)); await ed.click('button:has-text("Transformar em rascunho")'); await ed.waitForSelector('text=Rascunho criado'); await cms(() => open(re), null); }
+    await ed.click('.chip:has-text("Viraram rascunho (3)")'); await ed.waitForSelector('.pane-item .badge:has-text("Publicado")'); await snap(ed, 'publicado');
+    // 12: a aula está na trilha e o aluno a estuda. Antes, ele conclui as lições anteriores (pelas mesmas rotas do app).
+    for (let guard = 0; guard < 12; guard++) { const nx = (await aluno.get('/api/trail')).body.next; if (nx.lessonId === lesson.id) break; const a = (await aluno.post(`/api/lessons/${nx.lessonId}/attempts`)).body; for (const x of a.questions) await aluno.post(`/api/attempts/${a.attemptId}/answers`, { questionId: x.id, position: q('SELECT position p FROM question_options WHERE question_id = ? AND is_correct = 1', x.id).p }); assert.equal((await aluno.post(`/api/attempts/${a.attemptId}/finish`)).status, 200); }
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-BR', timezoneId: 'America/Manaus' }); const st = await c.newPage(); st.on('pageerror', (e: Error) => errors.push(e.message)); await st.goto(`${s.baseUrl}/`); await st.click('button:has-text("Já tenho conta")'); await st.fill('input[name=email]', 'aluno@t.com'); await st.fill('input[name=password]', PASS); await st.click('button[type=submit]'); await st.waitForSelector('h1:has-text("Hoje")'); await st.click('nav a:has-text("Trilha")'); await st.waitForSelector('h1:has-text("Trilha")'); await st.waitForSelector(`text=${lesson.title}`); await snap(st, 'trilha');
+    await st.goto(`${s.baseUrl}/licao/${lesson.id}`); await st.waitForSelector('h1.display'); assert.equal(await st.innerText('h1.display'), lesson.title); await st.click('a:has-text("Ler resumo antes")'); await st.waitForSelector('.md p'); assert.match(await st.innerText('main'), /tomando o total como 100/); await snap(st, 'resumo'); await st.click('a:has-text("Iniciar lição")');
+    for (const [i, n] of [2, 1].entries()) { await st.waitForSelector('.q-prompt'); const id = Number(await st.locator('.opt').first().getAttribute('data-q')); const ok = q('SELECT label l, position p FROM question_options WHERE question_id = ? AND is_correct = 1', id); assert.equal(ok.p, n, 'gabarito do PDF (questão 1) e da pessoa (questão 4)'); await st.locator('.opt', { hasText: ok.l }).first().click(); await st.click('button:has-text("Verificar")'); await st.waitForSelector('.sheet'); assert.match(await st.innerText('.sheet'), /Correto!/); if (i === 0) await snap(st, 'questao'); await st.click(i === 1 ? 'button:has-text("Ver resultado")' : '.sheet-btn'); }
+    await st.waitForSelector('.result'); assert.match((await st.innerText('.result')).replace(/\s+/g, ' '), /2\/2/); await snap(st, 'resultado'); assert.equal(q('SELECT COUNT(*) n FROM answers a JOIN questions x ON x.id = a.question_id WHERE x.lesson_id = ? AND a.is_correct = 1', lesson.id).n, 2);
+    // o histórico inteiro continua lá
+    await ed.goto(url); await ed.click('summary:has-text("Processamentos deste material")'); await ed.click('button:has-text("Ver resultado")'); await ed.waitForSelector('text=Primeiro resultado'); assert.deepEqual(errors, []);
+  });
+});

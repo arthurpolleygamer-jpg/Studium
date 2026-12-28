@@ -1,0 +1,79 @@
+{
+ "file": "misturado.pdf",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Avaliação interdisciplinar",
+  "Respostas"
+ ],
+ "paragraphs": [],
+ "tables": [],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Durante o período colonial, a economia açucareira do Nordeste se organizou em torno de grandes propriedades. Que nome recebiam essas propriedades, com casa-grande, senzala e moenda?",
+   "options": [
+    "Quilombos",
+    "Engenhos",
+    "Feitorias",
+    "Aldeamentos"
+   ],
+   "key": "B",
+   "topic": "economia-colonial"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Um mapa está na escala de 1:50.000. Nesse mapa, a distância entre duas cidades é de 8 cm. Qual é a distância real entre elas?",
+   "options": [
+    "400 m",
+    "4 km",
+    "40 km",
+    "400 km"
+   ],
+   "key": "B",
+   "topic": "escala-e-leitura-de-mapas"
+  },
+  {
+   "number": "3",
+   "kind": "objective",
+   "statement": "A solução aquosa de uma substância apresentou pH igual a 2. Essa solução é",
+   "options": [
+    "neutra.",
+    "básica.",
+    "ácida.",
+    "saturada."
+   ],
+   "key": "C",
+   "topic": null
+  },
+  {
+   "number": "4",
+   "kind": "objective",
+   "statement": "Uma onda sonora tem frequência de 170 Hz e se propaga no ar a 340 m/s. Qual é o comprimento de onda?",
+   "options": [
+    "0,5 m",
+    "2 m",
+    "170 m",
+    "510 m"
+   ],
+   "key": "B",
+   "topic": null
+  },
+  {
+   "number": "5",
+   "kind": "objective",
+   "statement": "Sobre a organização do trabalho em grupo, assinale a alternativa que descreve melhor o papel do coordenador.",
+   "options": [
+    "Decidir tudo sozinho.",
+    "Distribuir tarefas e acompanhar prazos.",
+    "Fazer as tarefas de todos.",
+    "Avaliar apenas o resultado final."
+   ],
+   "key": "B",
+   "topic": null
+  }
+ ],
+ "duplicates": []
+}

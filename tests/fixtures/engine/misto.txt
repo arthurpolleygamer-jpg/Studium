@@ -1,0 +1,60 @@
+CAPÍTULO 2 - Juros
+
+2.1 Conceito
+
+Juros são chamados simples quando incidem sempre sobre o capital
+inicial. A E. coli não tem nada a ver com isso.
+
+São requisitos da operação: 
+a) capital;
+b) taxa;
+c) tempo;
+d) contrato.
+
+Obs.: a taxa e o tempo usam a mesma unidade.
+
+M = C (1 + i t)
+
+EXERCÍCIOS
+
+Texto para as questões 1 e 2.
+Uma loja vende a prazo com juros simples de 2% ao mês sobre o valor à vista, sem entrada e sem outras taxas.
+
+1. (ENEM 2099) Quanto será pago por um produto de R$ 100 após 3 meses?
+a) R$ 102
+b) R$ 104
+c) R$ 106
+d) R$ 108
+Gabarito: C
+Comentário: 100 · 0,02 · 3 = 6.
+
+2) Assinale a taxa anual equivalente.
+(A) 2% (B) 12% (C) 24% (D) 30%
+Gabarito: letra B
+Resposta: C
+
+3 - Explique a diferença entre juros simples e compostos.
+Resposta: A diferença está na base de cálculo.
+
+4. Julgue o item: juros simples crescem linearmente.
+( ) Certo ( ) Errado
+
+5. Resolva:
+a) 2 + 2
+b) 3 + 3
+
+6. Qual é o montante?
+A) 1
+B) 2
+C) 3
+D) 4
+
+Este texto ficou solto.
+
+Referências
+SILVA, João. Matemática. São Paulo: Modelo, 2010.
+
+Gabarito
+4. Errado
+6. E
+9. A

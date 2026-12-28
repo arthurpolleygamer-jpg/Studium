@@ -1,0 +1,66 @@
+{
+ "file": "aula.md",
+ "review": "conferido na fonte pelo desenvolvimento; falta conferência de uma pessoa da disciplina",
+ "headings": [
+  "Porcentagem na prática",
+  "O que é porcentagem",
+  "Pratique"
+ ],
+ "paragraphs": [
+  "Porcentagem é a razão entre um número e 100. Dizer 25% é o mesmo que dizer 25 em cada 100.",
+  "Exemplo: 10% de 350 é 35."
+ ],
+ "tables": [
+  [
+   [
+    "Fração",
+    "Porcentagem"
+   ],
+   [
+    "1/2",
+    "50%"
+   ],
+   [
+    "1/4",
+    "25%"
+   ]
+  ]
+ ],
+ "formulas": [],
+ "questions": [
+  {
+   "number": "1",
+   "kind": "objective",
+   "statement": "Uma turma de 40 alunos teve 6 faltas. Qual foi a porcentagem de faltas?",
+   "options": [
+    "6%",
+    "10%",
+    "15%",
+    "40%"
+   ],
+   "key": "C",
+   "topic": "porcentagem"
+  },
+  {
+   "number": "2",
+   "kind": "objective",
+   "statement": "Um desconto de 20% sobre R$ 90 equivale a quanto?",
+   "options": [
+    "R$ 9",
+    "R$ 18",
+    "R$ 20",
+    "R$ 70"
+   ],
+   "key": "B",
+   "topic": "porcentagem",
+   "explanation": "0,2 vezes 90 é 18."
+  }
+ ],
+ "duplicates": [],
+ "sections": [
+  {
+   "title": "O que é porcentagem",
+   "topic": "porcentagem"
+  }
+ ]
+}
