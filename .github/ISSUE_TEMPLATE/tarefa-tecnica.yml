@@ -1,0 +1,53 @@
+name: Tarefa técnica
+description: Especificação de uma mudança. Uma tarefa por Issue.
+title: "[Tarefa] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Não coloque senhas, chaves ou dados de alunos. Abrir a Issue não autoriza a execução: isso é decisão do dono do repositório.
+  - type: textarea
+    id: objetivo
+    attributes:
+      label: Objetivo
+      description: O que muda para quem usa o STUDIUM, e por quê.
+    validations:
+      required: true
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto técnico
+      description: Arquivos e linhas envolvidos. Em defeito, como reproduzir, o esperado e o que acontece.
+    validations:
+      required: true
+  - type: textarea
+    id: criterios
+    attributes:
+      label: Critérios de aceitação
+      description: Itens que dá para conferir um a um.
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: textarea
+    id: fora
+    attributes:
+      label: Fora do escopo
+      description: O que não deve ser alterado.
+    validations:
+      required: true
+  - type: dropdown
+    id: gravidade
+    attributes:
+      label: Gravidade
+      options: [Crítica, Alta, Média, Baixa]
+    validations:
+      required: true
+  - type: checkboxes
+    id: sensivel
+    attributes:
+      label: Áreas sensíveis
+      description: Se marcar alguma, a solução precisa ser aprovada antes de ser escrita.
+      options:
+        - label: Autenticação, permissões ou dados de alunos
+        - label: Banco de dados ou migração
+        - label: Arquitetura, custo ou infraestrutura

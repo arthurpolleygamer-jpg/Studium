@@ -1,0 +1,62 @@
+# Confere cada Pull Request e cada mudança no main. Só lê o código: não usa segredos e não escreve no repositório.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash # com pipefail: um teste que falha antes do "tee" derruba a etapa
+
+jobs:
+  geral:
+    name: Tipos e testes gerais
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Ações presas ao commit exato: uma etiqueta pode ser trocada por terceiros, um commit não.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Testes gerais
+        run: |
+          node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=tap $(ls tests/*.test.ts | grep -v /e2e-) | tee saida.tap
+          grep -qx '# skipped 0' saida.tap
+
+  navegador:
+    name: Testes de navegador (${{ matrix.parte }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [telas, varredura]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Testes de navegador
+        env:
+          PARTE: ${{ matrix.parte }}
+        run: |
+          if [ "$PARTE" = varredura ]; then lista=tests/e2e-crawl.test.ts; else lista=$(ls tests/e2e-*.test.ts | grep -v e2e-crawl); fi
+          node --disable-warning=ExperimentalWarning --import tsx --test --test-reporter=tap $lista | tee saida.tap
+          # Sem navegador, os testes se pulam e o resultado pareceria verde: pular algum é falha.
+          grep -qx '# skipped 0' saida.tap
