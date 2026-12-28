@@ -1,8 +1,11 @@
 import { transaction, type Db } from '../../db/connection';
 import type { AnswerSignals, ReviewFeedback, ReviewItem, ReviewQueue } from '../../../shared/api';
 import { answeredQuestion, questionViews } from '../learning/questions';
-import { badRequest, conflict, notFound } from '../../http/errors';
+import { conflict, notFound } from '../../http/errors';
 import { localDate } from '../../lib/time';
+import { snapshotQuestion, type QuestionData } from '../cms/data';
+import { feedbackOf } from '../learning/attempts';
+import { gradeQuestion, readAnswer, type AnswerBody } from '../answers/grade';
 import { applyAnswer } from '../answers/apply';
 import { setAnswerXp } from '../answers/registry';
 import { SRS } from '../pedagogy/config';
@@ -66,7 +69,7 @@ export function answerReview(
   user: { id: number; timezone: string },
   goalId: number,
   questionId: number,
-  position: number,
+  answer: AnswerBody,
   now: Date,
   signals: AnswerSignals = {},
 ): ReviewFeedback {
@@ -77,56 +80,50 @@ export function answerReview(
     .get(user.id, goalId, questionId) as unknown as ItemRow | undefined;
   if (!item) throw notFound('Esta questão não está na sua revisão.');
 
-  const q = db.prepare('SELECT explanation FROM questions WHERE id = ?').get(questionId) as { explanation: string };
-  const options = db
-    .prepare('SELECT position, is_correct FROM question_options WHERE question_id = ?')
-    .all(questionId) as { position: number; is_correct: number }[];
-  const correctPosition = options.find((o) => o.is_correct === 1)!.position;
+  const q = snapshotQuestion(db, questionId)!;
 
   const prior = db
-    .prepare(`SELECT json_extract(a.response, '$.position') AS selected_position, a.question_version, a.is_correct, r.stability_after, r.interval_after, r.due_date_after, a.xp_earned
+    .prepare(`SELECT a.response, a.score, a.question_version, a.is_correct, r.stability_after, r.interval_after, r.due_date_after, a.xp_earned
                 FROM answers a JOIN attempts t ON t.id = a.attempt_id JOIN answer_reviews r ON r.answer_id = a.id
                WHERE t.kind = 'review' AND t.user_id = ? AND t.local_date = ? AND a.question_id = ?`)
     .get(user.id, today, questionId) as
-    | { selected_position: number; question_version: number | null; is_correct: number; stability_after: number; interval_after: number; due_date_after: string; xp_earned: number }
+    | { response: string; score: number | null; question_version: number | null; is_correct: number; stability_after: number; interval_after: number; due_date_after: string; xp_earned: number }
     | undefined;
   const feedback = (
-    p: { selected_position: number; is_correct: number; stability_after: number; interval_after: number; due_date_after: string; xp_earned: number },
+    p: { response: string; score: number | null; is_correct: number; stability_after: number; interval_after: number; due_date_after: string; xp_earned: number },
     already: boolean,
+    data: QuestionData,
   ): ReviewFeedback => ({
     questionId,
-    selectedPosition: p.selected_position,
-    correct: p.is_correct === 1,
-    correctPosition,
-    explanation: q.explanation,
+    ...feedbackOf(data, p.response, p.is_correct, p.score),
+    explanation: data.explanation,
     xpEarned: p.xp_earned,
     alreadyAnswered: already,
     stabilityDays: round1(p.stability_after),
     intervalDays: p.interval_after,
     nextDueDate: p.due_date_after,
   });
-  if (prior) { const { data } = answeredQuestion(db, questionId, prior.question_version); return { ...feedback(prior, true), correctPosition: data.correct, explanation: data.explanation }; }
+  if (prior) { const { data } = answeredQuestion(db, questionId, prior.question_version); return feedback(prior, true, data); }
 
   if (item.due_date > today) throw conflict('not_due', 'Esta questão ainda não está para revisão.');
-  const chosen = options.find((o) => o.position === position);
-  if (!chosen) throw badRequest('invalid_option', 'Alternativa inválida.');
-  const correct = chosen.is_correct === 1;
+  const read = readAnswer(q, answer); const grade = gradeQuestion(q, read)!; const correct = grade.correct; // discursiva nunca entra na revisão
 
   return transaction(db, () => {
     // A revisão de um dia é UMA tentativa: a mesma questão não entra duas vezes nela.
     db.prepare("INSERT OR IGNORE INTO attempts (user_id, kind, local_date, started_at) VALUES (?, 'review', ?, ?)").run(user.id, today, now.toISOString());
     const attemptId = (db.prepare("SELECT id FROM attempts WHERE user_id = ? AND kind = 'review' AND local_date = ?").get(user.id, today) as { id: number }).id;
-    const { id, schedule } = applyAnswer(db, { attemptId, userId: user.id, questionId, format: 'multiple_choice', response: { position }, grade: { correct }, localDate: today, now, ...signals });
+    const { id, schedule } = applyAnswer(db, { attemptId, userId: user.id, questionId, format: read.format, response: read.response, grade, localDate: today, now, ...signals });
     const s = schedule!;
     db.prepare('INSERT INTO answer_reviews (answer_id, stability_before, stability_after, interval_after, due_date_after) VALUES (?, ?, ?, ?, ?)').run(id, s.stabilityBefore, s.stabilityAfter, s.intervalDays, s.dueDate);
     const xp = correct ? awardXp(db, user.id, 'review_correct', id, XP_REVIEW_CORRECT, now) : 0;
     if (xp) setAnswerXp(db, id, xp);
     return feedback(
       {
-        selected_position: position, is_correct: correct ? 1 : 0, stability_after: s.stabilityAfter,
+        response: JSON.stringify(read.response), score: grade.score ?? (correct ? 1 : 0), is_correct: correct ? 1 : 0, stability_after: s.stabilityAfter,
         interval_after: s.intervalDays, due_date_after: s.dueDate, xp_earned: xp,
       },
       false,
+      q,
     );
   });
 }

@@ -13,7 +13,7 @@ function QuestionView({ d }: { d: Record<string, any> }) {
   const opts: string[] = Array.isArray(d['options']) ? d['options'] : [];
   return (
     <div className="panel">
-      <QuestionPreview prompt={String(d['prompt'] ?? '')} options={opts.map(String)} correct={Number(d['correct'])} explanation={String(d['explanation'] ?? '')} mediaId={typeof d['mediaId'] === 'number' ? d['mediaId'] : null} />
+      <QuestionPreview prompt={String(d['prompt'] ?? '')} options={opts.map(String)} correct={Number(d['correct'])} explanation={String(d['explanation'] ?? '')} mediaId={typeof d['mediaId'] === 'number' ? d['mediaId'] : null} interaction={d['interaction']} />
       <dl className="meta">
         <dt>Dificuldade</dt><dd>{DIFFICULTY_LABEL[d['difficulty'] as keyof typeof DIFFICULTY_LABEL] ?? '—'}</dd>
         <dt>Origem</dt><dd>{ORIGIN_LABEL[d['origin'] as keyof typeof ORIGIN_LABEL] ?? '—'}</dd>
@@ -69,6 +69,8 @@ export function RevisionDetail({ id }: { id: number }) {
       </div>
       {rev.aiAssisted ? <Banner kind="info"><strong>Gerado com ajuda de IA.</strong> Nada aqui foi escrito ou conferido por uma pessoa até você revisar. Confira fatos, gabarito, explicação e, se citar lei, a fonte e a vigência.</Banner> : null}
       <p className="muted">Atualizado em {formatDate(rev.updatedAt)}{rev.entityId ? ` · altera o conteúdo publicado #${rev.entityId}` : ' · conteúdo novo'}</p>
+      {rev.packageQuestions ? <Banner kind="info">Usa {rev.packageQuestions.total} questões do mesmo pacote, ligadas na publicação.{rev.packageQuestions.missing ? ` Faltam publicar ${rev.packageQuestions.missing}.` : ' Todas já estão no ar.'}</Banner> : null}
+      {rev.data['role'] === 'activity' ? <p className="tag">Atividade</p> : null}
       {rev.status === 'draft' && rev.reviewNote ? <Banner kind="info"><strong>Devolvido para ajuste:</strong> {rev.reviewNote}</Banner> : null}
       {done ? <Banner kind="ok">{done}</Banner> : null}
       {err ? <Banner kind="error">{err}</Banner> : null}

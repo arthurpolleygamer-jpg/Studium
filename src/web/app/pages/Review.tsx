@@ -5,6 +5,8 @@ import { errorText, get, post } from '../../shared/http';
 import { Link } from '../../shared/router';
 import { Banner, Loading } from '../../shared/ui';
 import { useRefocus } from '../a11y';
+import { isComplete, type InteractionResponse } from '../../../shared/interactions';
+import { Interact, Solution } from '../Interact';
 import { QuestionPrompt, RichText } from '../RichText';
 import { ReportProblem } from '../Report';
 import { Bolt, Review as ReviewIcon } from '../icons';
@@ -15,13 +17,13 @@ const when = (days: number) => (days <= 1 ? 'amanhã' : `em ${days} dias`);
 
 export function Review() {
   const [q, setQ] = useState<ReviewQueue | null>(null); const [err, setErr] = useState<string | null>(null);
-  const [idx, setIdx] = useState(0); const [sel, setSel] = useState<number | null>(null); const [fb, setFb] = useState<ReviewFeedback | null>(null);
+  const [idx, setIdx] = useState(0); const [sel, setSel] = useState<number | null>(null); const [resp, setResp] = useState<InteractionResponse | null>(null); const [fb, setFb] = useState<ReviewFeedback | null>(null);
   const [busy, setBusy] = useState(false); const [fbErr, setFbErr] = useState<string | null>(null);
   const [right, setRight] = useState(0); const [xp, setXp] = useState(0); const [round, setRound] = useState(0);
   const shownAt = useRef(Date.now()); const sheet = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    let live = true; setQ(null); setErr(null); setIdx(0); setSel(null); setFb(null); setRight(0); setXp(0);
+    let live = true; setQ(null); setErr(null); setIdx(0); setSel(null); setResp(null); setFb(null); setRight(0); setXp(0);
     get<ReviewQueue>('/api/review').then((r) => { if (live) { setQ(r); shownAt.current = Date.now(); } })
       .catch((e) => { if (live) setErr(errorText(e, 'Não foi possível carregar a sua revisão. Tente recarregar a página.')); });
     return () => { live = false; };
@@ -60,15 +62,16 @@ export function Review() {
     );
   }
 
+  const ready = item.question.interaction ? isComplete(item.question.interaction, resp) : sel !== null;
   async function check() {
-    if (sel === null || !item) return;
+    if (!ready || !item) return;
     setBusy(true); setFbErr(null);
     try {
-      const r = await post<ReviewFeedback>('/api/review/answers', { questionId: item.question.id, position: sel, elapsedMs: Math.min(3_600_000, Date.now() - shownAt.current) });
+      const r = await post<ReviewFeedback>('/api/review/answers', { questionId: item.question.id, ...(item.question.interaction ? { response: resp } : { position: sel }), elapsedMs: Math.min(3_600_000, Date.now() - shownAt.current) });
       setFb(r); if (r.correct) setRight((n) => n + 1); setXp((n) => n + r.xpEarned);
     } catch (e) { setFbErr(errorText(e, 'Não foi possível verificar a resposta. Tente de novo.')); } finally { setBusy(false); }
   }
-  const next = () => { setIdx(idx + 1); setSel(null); setFb(null); shownAt.current = Date.now(); };
+  const next = () => { setIdx(idx + 1); setSel(null); setResp(null); setFb(null); shownAt.current = Date.now(); };
   const done = idx + (fb ? 1 : 0);
 
   return (
@@ -78,15 +81,15 @@ export function Review() {
         <div className="row"><span className="pill dark"><span className="dot-lt" />{item.topicName}</span><span className="muted small">Memória: ~{item.stabilityDays.toLocaleString('pt-BR')} {item.stabilityDays === 1 ? 'dia' : 'dias'}</span></div>
         <QuestionPrompt prompt={item.question.prompt} image={item.question.image} level={2} label={`Questão ${idx + 1} de ${total}`} focusRef={prompt} />
         {item.question.aiAssisted ? <p className="muted small">Questão escrita com apoio de IA e revisada por pessoas.</p> : null}
-        <div className="opts" role="group" aria-label="Alternativas">
+        {item.question.interaction ? <Interact q={item.question} value={resp} fb={fb} onChange={setResp} /> : <div className="opts" role="group" aria-label="Alternativas">
           {item.question.options.map((o, i) => <Option key={`${item.question.id}-${o.position}`} q={item.question} o={o} i={i} selected={sel} fb={fb} onPick={setSel} />)}
-        </div>
+        </div>}
       </section>
       {fbErr ? <Banner kind="error">{fbErr}</Banner> : null}
-      {!fb ? <button type="button" className="btn btn-primary btn-lg" disabled={sel === null || busy} onClick={() => void check()}>Verificar</button> : (
+      {!fb ? <button type="button" className="btn btn-primary btn-lg" disabled={!ready || busy} onClick={() => void check()}>Verificar</button> : (
         <div className={`sheet inline ${fb.correct ? 'ok' : 'no'}`} ref={sheet} tabIndex={-1} role="status" aria-live="polite">
           <div className="sheet-head"><div className="sheet-title">{fb.correct ? 'Correto!' : 'Quase. Veja o porquê'}</div>{fb.xpEarned > 0 ? <span className="chip chip-xp small"><Bolt />+{fb.xpEarned} XP</span> : null}</div>
-          <div className="small explain"><RichText source={fb.explanation} breaks /></div>
+          <Solution fb={fb} /><div className="small explain"><RichText source={fb.explanation} breaks /></div>
           <p className="small strong" style={{ margin: 0 }}>Esta questão volta {when(fb.intervalDays)}.</p>
           <button type="button" className="btn btn-lg sheet-btn" onClick={next}>{idx === total - 1 ? 'Concluir revisão' : 'Continuar'}</button>
           <ReportProblem questionId={item.question.id} />

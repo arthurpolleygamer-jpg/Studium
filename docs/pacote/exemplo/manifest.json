@@ -1,8 +1,8 @@
 {
   "format": "studium-content-package",
-  "format_version": "1.0.0",
+  "format_version": "1.1.0",
   "package_id": "exemplo-porcentagem",
-  "package_version": "1.0.0",
+  "package_version": "1.1.0",
   "name": "Exemplo: porcentagem",
   "description": "Pacote de demonstração do formato. Serve de modelo para quem produz conteúdo.",
   "language": "pt-BR",
@@ -15,6 +15,9 @@
     "curriculum",
     "lessons",
     "questions",
+    "activities",
+    "assessments",
+    "learning_paths",
     "media"
   ],
   "subjects": [
@@ -22,7 +25,10 @@
   ],
   "counts": {
     "lessons": 2,
-    "questions": 4
+    "questions": 11,
+    "activities": 1,
+    "assessments": 1,
+    "learning_paths": 1
   },
   "dependencies": [],
   "update_policy": "review",

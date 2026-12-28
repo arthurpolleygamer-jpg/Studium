@@ -1,7 +1,7 @@
 /**
  * Formato da resposta de cada tipo de atividade. As colunas comuns (quem, quando, certo/errado) são iguais para todos;
  * só a RESPOSTA muda, e cada formato tem o próprio esquema. Um formato novo = uma linha em `answer_formats` + um esquema aqui.
- * Hoje só a múltipla escolha tem tela. Os demais estão prontos para receber as atividades, que ainda não existem.
+ * Todos têm tela, menos o flashcard.
  */
 import { z } from 'zod';
 
@@ -11,6 +11,9 @@ const index = z.number().int().min(0).max(99);
 export const RESPONSE = {
   /** Posição da alternativa escolhida. */
   multiple_choice: z.object({ position: z.number().int().min(0).max(9) }).strict(),
+  /** Posições marcadas, sem repetir. */
+  multiple_select: z.object({ positions: z.array(z.number().int().min(0).max(9)).min(1).max(10) }).strict().refine((v) => new Set(v.positions).size === v.positions.length, 'Alternativa repetida.'),
+  short_text: z.object({ text: text(300).min(1) }).strict(),
   true_false: z.object({ value: z.boolean() }).strict(),
   /** `raw` guarda o que a pessoa digitou ("3,50"); `value` é o número entendido, ou nulo se não era um número. */
   numeric: z.object({ raw: text(60).min(1), value: z.number().finite().nullable() }).strict(),

@@ -22,7 +22,7 @@ export function PdfPages({ sourceId, page, onPage }: { sourceId: number; page: n
     void (async () => {
       const p = await doc.getPage(Math.min(doc.numPages, Math.max(1, page))); if (gone) return; const base = p.getViewport({ scale: 1 }); const dpr = Math.min(3, window.devicePixelRatio || 1); const vp = p.getViewport({ scale: (width / base.width) * dpr });
       const c = canvas.current!; c.width = vp.width; c.height = vp.height; task = p.render({ canvas: c, viewport: vp }); try { await task.promise; c.setAttribute('data-ready', String(page)); } catch { /* troca de página no meio do desenho */ }
-    })();
+    })().catch(() => { if (!gone) setErr(true); }); // sair da tela com a página ainda carregando não é erro
     return () => { gone = true; task?.cancel(); };
   }, [doc, page, width]);
   if (err) return <Banner kind="error">Não foi possível mostrar as páginas. Use "Texto lido" ou baixe o arquivo.</Banner>;

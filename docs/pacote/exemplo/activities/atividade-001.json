@@ -1,0 +1,28 @@
+{
+  "content_id": "atividade-001",
+  "content_type": "activity",
+  "schema_version": "1.0.0",
+  "content_version": "1.0.0",
+  "title": "Treino de porcentagem",
+  "description": "Sete formas de responder sobre a mesma ideia.",
+  "lesson_id": "aula-001",
+  "instructions": [
+    {
+      "block_id": "i1",
+      "type": "paragraph",
+      "data": {
+        "text": "Tente sem calculadora. Errou? A questão volta na sua revisão."
+      }
+    }
+  ],
+  "question_ids": [
+    "questao-002",
+    "questao-005",
+    "questao-006",
+    "questao-007",
+    "questao-008",
+    "questao-009",
+    "questao-010",
+    "questao-011"
+  ]
+}

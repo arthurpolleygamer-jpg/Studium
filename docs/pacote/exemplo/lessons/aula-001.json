@@ -2,7 +2,7 @@
   "content_id": "aula-001",
   "content_type": "lesson",
   "schema_version": "1.0.0",
-  "content_version": "1.0.0",
+  "content_version": "1.1.0",
   "title": "Porcentagem com desenho",
   "description": "Ver a porcentagem como partes de um quadro de cem casas.",
   "curriculum_refs": [
@@ -22,6 +22,58 @@
       "type": "paragraph",
       "data": {
         "text": "Imagine um quadro com **100 casas**. Pintar 25 casas é pintar **25%** do quadro."
+      }
+    },
+    {
+      "block_id": "anim",
+      "type": "animation",
+      "data": {
+        "description": "Um quadro de 100 casas. Primeiro 25 casas ficam pintadas; depois o aluno pinta 40.",
+        "animation": {
+          "scene": "grid",
+          "title": "Partes de cem",
+          "controls": [
+            {
+              "name": "p",
+              "label": "Porcentagem",
+              "min": 0,
+              "max": 100,
+              "step": 1,
+              "value": 0
+            }
+          ],
+          "total": 100,
+          "columns": 10,
+          "filled": "p",
+          "steps": [
+            {
+              "text": "O quadro tem 100 casas, todas vazias."
+            },
+            {
+              "text": "Pintar {p} casas é pintar {p}% do quadro.",
+              "values": {
+                "p": 25
+              }
+            },
+            {
+              "text": "Agora é com você: pinte 40%.",
+              "ask": {
+                "kind": "set",
+                "control": "p",
+                "value": 40,
+                "hint": "Arraste até 40."
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "block_id": "voz",
+      "type": "audio",
+      "data": {
+        "title": "Ouça a ideia central",
+        "transcript": "Porcentagem é sempre uma parte de cem. Se o total muda, a parte muda junto, mas a porcentagem continua a mesma."
       }
     },
     {
@@ -80,6 +132,13 @@
         "variant": "tip",
         "title": "Atalho",
         "body": "Para achar 10%, divida por 10."
+      }
+    },
+    {
+      "block_id": "b10",
+      "type": "activity_reference",
+      "data": {
+        "activity_id": "atividade-001"
       }
     },
     {

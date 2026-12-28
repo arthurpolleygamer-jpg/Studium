@@ -74,7 +74,7 @@ function Detail({ topic, all, follow }: { topic: TrailTopic; all: TrailTopic[]; 
         {topic.lessons.map((l) => (
           <li key={l.id} className={`lesson ${l.status}`}>
             <span className="lesson-dot" aria-hidden="true">{l.status === 'completed' ? <Check size={14} /> : l.status === 'locked' ? <Lock /> : null}</span>
-            <span className="grow">{l.status === 'locked' ? <span className="strong">{l.title}</span> : <Link to={`/licao/${l.id}`} className="strong lesson-link">{l.title}</Link>}<br /><span className="muted small">{l.required ? '' : 'Opcional · '}{plural(l.questionCount, 'questão', 'questões')}{l.bestPercent !== null ? ` · melhor resultado ${l.bestPercent}%` : ''}</span></span>
+            <span className="grow">{l.status === 'locked' ? <span className="strong">{l.title}</span> : <Link to={`/licao/${l.id}`} className="strong lesson-link">{l.title}</Link>}<br /><span className="muted small">{l.activity ? 'Atividade · ' : ''}{l.required ? '' : 'Opcional · '}{plural(l.questionCount, 'questão', 'questões')}{l.bestPercent !== null ? ` · melhor resultado ${l.bestPercent}%` : ''}</span></span>
             <span className="sr-only">{l.status === 'completed' ? 'concluída' : l.status === 'locked' ? 'bloqueada' : 'disponível'}</span>
           </li>
         ))}

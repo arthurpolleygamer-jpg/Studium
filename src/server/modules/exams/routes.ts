@@ -8,7 +8,7 @@ import { salesAllowed } from '../billing/plans';
 import type { PaymentProvider } from '../billing/provider';
 import { finishExam, getExam, listExams, saveExamAnswer, startExam } from './service';
 
-const answer = z.object({ questionId: z.number().int().positive(), position: z.number().int().min(0).max(9).nullable(), flagged: z.boolean() }).strict();
+const answer = z.object({ questionId: z.number().int().positive(), position: z.number().int().min(0).max(9).nullable().optional(), response: z.record(z.string(), z.unknown()).nullable().optional(), flagged: z.boolean() }).strict();
 const id = (v: string | undefined): number => { const n = Number(v); if (!Number.isInteger(n) || n <= 0) throw badRequest('invalid_id', 'Identificador inválido.'); return n; };
 
 export function registerExamRoutes(router: Router, deps: AppDeps, payments: PaymentProvider | null): void {

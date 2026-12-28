@@ -17,7 +17,7 @@ import { answerReview, countDue, getQueue } from './service';
 
 const answerSchema = z.object({
   questionId: z.number().int().positive(),
-  position: z.number().int().min(0).max(9),
+  position: z.number().int().min(0).max(9).optional(), response: z.record(z.string(), z.unknown()).optional(),
   ...signalsShape,
 });
 
@@ -76,7 +76,7 @@ export function registerReviewRoutes(router: Router, deps: AppDeps): void {
       const now = clock();
       const active = getActiveGoal(db, ctx.userId, ctx.user.timezone, now);
       if (!active) throw noGoal();
-      return { body: answerReview(db, ctx.user, active.goal.id, input.questionId, input.position, now, signalsOf(input)) };
+      return { body: answerReview(db, ctx.user, active.goal.id, input.questionId, input, now, signalsOf(input)) };
     }),
   );
 

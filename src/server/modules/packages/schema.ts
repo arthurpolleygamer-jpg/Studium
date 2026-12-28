@@ -1,12 +1,13 @@
 /**
- * Formato STUDIUM Content Package (SCP) 1.0. FONTE ÚNICA: a validação, os JSON Schemas públicos (docs/pacote/schemas) e o guia para
+ * Formato STUDIUM Content Package (SCP) 1.1. FONTE ÚNICA: a validação, os JSON Schemas públicos (docs/pacote/schemas) e o guia para
  * quem produz pacotes saem daqui. O formato não conhece o banco do STUDIUM: só identificadores de texto, textos e caminhos de arquivo.
  */
 import { z } from 'zod';
+import { sceneSchema } from '../cms/scene';
 import { DANGEROUS } from '../cms/validate';
 
 export const FORMAT = 'studium-content-package';
-export const FORMAT_VERSION = '1.0.0';
+export const FORMAT_VERSION = '1.1.0';
 const semver = z.string().regex(/^\d{1,6}\.\d{1,6}\.\d{1,6}$/, 'Use três números, como 1.0.0.');
 /** Identificador escolhido por quem produz. Vale DENTRO do pacote e nunca muda entre versões. */
 const cid = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$/, 'Use letras sem acento, números, ponto, hífen ou sublinhado (até 120).');
@@ -40,7 +41,10 @@ export const blockSchemas = {
   rich_text: b('rich_text', z.object({ format: z.literal('markdown').default('markdown'), text: text(9000) })),
   image: b('image', z.object({ file: path, alt: text(200), caption: z.string().trim().max(300).refine((t) => !DANGEROUS.test(t), 'Contém HTML ou link ativo não permitido.').optional() })),
   video: b('video', z.object({ url: url.optional(), file: path.optional(), title: text(200) })),
-  audio: b('audio', z.object({ url: url.optional(), file: path.optional(), title: text(200) })),
+  /** Com `file`, toca a gravação do pacote. Sem `file` nem `url`, a voz do aparelho lê a transcrição. */
+  audio: b('audio', z.object({ url: url.optional(), file: path.optional(), title: text(200), transcript: text(8000).optional() }).refine((a) => a.file || a.url || a.transcript, 'Informe file, url ou transcript (o texto a ser lido).')),
+  /** Animação interativa descrita em dados. `description` conta em texto o que ela mostra, para quem não pode ver. Em cada etapa, `audio` aponta um arquivo de media/. */
+  animation: b('animation', z.object({ description: text(2000), animation: z.lazy(() => sceneSchema(path)) })),
   formula: b('formula', z.object({ notation: z.literal('latex'), expression: z.string().trim().min(1).max(1500).refine((t) => !t.includes('$'), 'A fórmula não leva cifrões.') })),
   example: b('example', z.object({ title: text(200).optional(), body: text(8000) })),
   callout: b('callout', z.object({ variant: z.enum(['info', 'tip', 'warning', 'definition']).default('info'), title: text(200).optional(), body: text(8000) })),
@@ -50,6 +54,7 @@ export const blockSchemas = {
   code: b('code', z.object({ language: z.string().regex(/^[a-z0-9+#-]{0,20}$/i).default(''), code: z.string().min(1).max(8000).refine((t) => !t.includes('```'), 'O código não pode conter três crases seguidas.').refine((t) => !DANGEROUS.test(t), 'Contém HTML ou link ativo não permitido.') })),
   question_reference: b('question_reference', z.object({ question_id: cid })),
   activity_reference: b('activity_reference', z.object({ activity_id: cid })),
+  assessment_reference: b('assessment_reference', z.object({ assessment_id: cid })),
   divider: b('divider', z.object({}).optional()),
 } as const;
 export type BlockType = keyof typeof blockSchemas;
@@ -88,8 +93,17 @@ export type QuestionType = keyof typeof questionSchemas;
 export type QuestionItem = { [K in QuestionType]: z.infer<(typeof questionSchemas)[K]> }[QuestionType];
 export type SingleChoice = z.infer<(typeof questionSchemas)['single_choice']>;
 
-/** Atividades, avaliações e trilhas: nesta versão do STUDIUM só a identidade é conferida; o conteúdo fica guardado. */
-export const envelope = (type: string) => z.looseObject({ ...head(type), title: text(200) });
+const ids = (max: number) => z.array(cid).min(1, 'Cite ao menos um conteúdo.').max(max).refine((l) => new Set(l).size === l.length, 'Há identificadores repetidos.');
+/** Atividade: prática com nome próprio, na trilha, logo depois da aula `lesson_id`. Pode reaproveitar questões de aulas. */
+export const activitySchema = z.object({ ...head('activity'), title: text(120), description: text(500), lesson_id: cid.optional(), curriculum_refs: refs, instructions: z.array(anyBlock).max(100).default([]), question_ids: ids(100), xp_reward: z.number().int().min(0).max(200).default(15) });
+export type ActivityItem = z.infer<typeof activitySchema>;
+/** Avaliação: prova com tempo e nota, na área de simulados. */
+export const assessmentSchema = z.object({ ...head('assessment'), title: text(120), description: text(500), duration_minutes: z.number().int().min(5).max(360).default(30), question_ids: ids(200) });
+export type AssessmentItem = z.infer<typeof assessmentSchema>;
+/** Trilha: a ordem do curso. Cada etapa é um assunto, com as aulas e atividades na sequência. */
+export const learningPathSchema = z.object({ ...head('learning_path'), title: text(120), description: text(500), stages: z.array(z.object({ stage_id: cid, curriculum_ref: z.string().trim().min(1).max(200), requires: z.array(cid).max(20).default([]), items: z.array(z.object({ content_id: cid, required: z.boolean().default(true) })).min(1).max(200) })).min(1).max(200) });
+export type LearningPathItem = z.infer<typeof learningPathSchema>;
+export const groupSchemas = { activity: activitySchema, assessment: assessmentSchema, learning_path: learningPathSchema } as const;
 
 export const structureSchema = z.object({ nodes: z.array(z.object({ node_id: cid, name: text(120), type: z.string().max(40).optional(), parent_id: cid.nullable().optional(), description: z.string().max(500).optional(), /** assunto do catálogo do STUDIUM: "disciplina/assunto" */ ref: z.string().max(200).optional() })).max(500) });
 export const prerequisitesSchema = z.object({ prerequisites: z.array(z.object({ node_id: cid, requires: z.array(cid).min(1).max(20) })).max(500) });
@@ -101,5 +115,6 @@ export type Folder = keyof typeof FOLDERS; export type ItemType = (typeof FOLDER
 export function publicSchemas(): Record<string, unknown> {
   const j = (s: z.ZodType, title: string) => ({ $id: `studium:scp:${FORMAT_VERSION}:${title}`, title, ...(z.toJSONSchema(s, { io: 'input', unrepresentable: 'any' }) as object) });
   const out: Record<string, unknown> = { manifest: j(manifestSchema, 'manifest'), lesson: j(lessonSchema, 'lesson'), 'curriculum-structure': j(structureSchema, 'curriculum-structure'), 'curriculum-prerequisites': j(prerequisitesSchema, 'curriculum-prerequisites'), checksums: j(checksumsSchema, 'checksums') };
+  for (const [k, s] of Object.entries(groupSchemas)) out[k.replace('_', '-')] = j(s, k.replace('_', '-'));
   for (const [k, s] of Object.entries(blockSchemas)) out[`block-${k}`] = j(s, `block-${k}`); for (const [k, s] of Object.entries(questionSchemas)) out[`question-${k}`] = j(s, `question-${k}`); return out;
 }

@@ -5,6 +5,8 @@ import { ApiError, errorText, get, post } from '../../shared/http';
 import { Link } from '../../shared/router';
 import { Banner, Loading } from '../../shared/ui';
 import { useRefocus } from '../a11y';
+import { isComplete, type InteractionResponse } from '../../../shared/interactions';
+import { Interact, SelfGrade, Solution } from '../Interact';
 import { QuestionPrompt, QuestionText, RichText } from '../RichText';
 import { ReportProblem } from '../Report';
 import { Bolt, Check, Close, Flame, GoldStar, Review, Sparks } from '../icons';
@@ -84,17 +86,18 @@ function Result({ r, name, lessonTitle, onRetry }: { r: AttemptResult; name: str
 
 export function Quiz({ lessonId, name }: { lessonId: number; name: string }) {
   const [att, setAtt] = useState<AttemptStart | null>(null); const [err, setErr] = useState<string | null>(null);
-  const [idx, setIdx] = useState(0); const [sel, setSel] = useState<number | null>(null); const [fb, setFb] = useState<AnswerFeedback | null>(null);
+  const [idx, setIdx] = useState(0); const [sel, setSel] = useState<number | null>(null); const [resp, setResp] = useState<InteractionResponse | null>(null); const [fb, setFb] = useState<AnswerFeedback | null>(null);
   const [busy, setBusy] = useState(false); const [fbErr, setFbErr] = useState<string | null>(null);
   const [result, setResult] = useState<AttemptResult | null>(null); const [round, setRound] = useState(0);
   const shownAt = useRef(Date.now()); const sheet = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    let live = true; setAtt(null); setErr(null); setResult(null); setSel(null); setFb(null);
+    let live = true; setAtt(null); setErr(null); setResult(null); setSel(null); setResp(null); setFb(null);
     post<AttemptStart>(`/api/lessons/${lessonId}/attempts`).then((a) => {
       if (!live) return;
-      const done = new Set(a.answered.map((x) => x.questionId)); const first = a.questions.findIndex((q) => !done.has(q.id));
-      setAtt(a); setIdx(first === -1 ? a.questions.length : first); shownAt.current = Date.now();
+      const done = new Set(a.answered.filter((x) => !x.pending).map((x) => x.questionId)); const first = a.questions.findIndex((q) => !done.has(q.id));
+      setAtt(a); setIdx(first === -1 ? a.questions.length : first); const open = a.answered.find((x) => x.pending && x.questionId === a.questions[first]?.id); if (open) { setResp(open.response ?? null); setFb(open); } // discursiva entregue, falta a autoavaliação
+       shownAt.current = Date.now();
     }).catch((e) => { if (live) setErr(e instanceof ApiError && (e.status === 409 || e.status === 404) ? e.message : errorText(e, 'Não foi possível iniciar a lição. Tente de novo.')); });
     return () => { live = false; };
   }, [lessonId, round]);
@@ -114,14 +117,19 @@ export function Quiz({ lessonId, name }: { lessonId: number; name: string }) {
   const q = att.questions[idx];
   if (!q) return <main className="screen">{fbErr ? <><Banner kind="error">{fbErr}</Banner><button type="button" className="btn btn-primary btn-lg" onClick={() => void finish(att)}>Tentar de novo</button></> : <Loading />}</main>;
 
+  const ready = q.interaction ? isComplete(q.interaction, resp) : sel !== null;
   const total = att.questions.length; const last = idx === total - 1;
   async function check() {
-    if (sel === null || !att || !q) return;
+    if (!ready || !att || !q) return;
     setBusy(true); setFbErr(null);
-    try { setFb(await post<AnswerFeedback>(`/api/attempts/${att.attemptId}/answers`, { questionId: q.id, position: sel, elapsedMs: Math.min(3_600_000, Date.now() - shownAt.current) })); }
+    try { setFb(await post<AnswerFeedback>(`/api/attempts/${att.attemptId}/answers`, { questionId: q.id, ...(q.interaction ? { response: resp } : { position: sel }), elapsedMs: Math.min(3_600_000, Date.now() - shownAt.current) })); }
     catch (e) { setFbErr(errorText(e, 'Não foi possível verificar a resposta. Tente de novo.')); } finally { setBusy(false); }
   }
-  function next() { if (!att) return; if (last) { void finish(att); return; } setIdx(idx + 1); setSel(null); setFb(null); shownAt.current = Date.now(); }
+  async function grade(correct: boolean) {
+    if (!att || !q) return; setBusy(true); setFbErr(null);
+    try { setFb(await post<AnswerFeedback>(`/api/attempts/${att.attemptId}/self-grade`, { questionId: q.id, correct })); } catch (e) { setFbErr(errorText(e, 'Não foi possível registrar. Tente de novo.')); } finally { setBusy(false); }
+  }
+  function next() { if (!att) return; if (last) { void finish(att); return; } setIdx(idx + 1); setSel(null); setResp(null); setFb(null); shownAt.current = Date.now(); }
 
   return (
     <main className="quiz">
@@ -134,19 +142,20 @@ export function Quiz({ lessonId, name }: { lessonId: number; name: string }) {
         <div className="row"><span className="pill dark"><span className="dot-lt" />{att.lesson.topicName}</span><span className="muted small">{DIFF[q.difficulty]}</span></div>
         <QuestionPrompt prompt={q.prompt} image={q.image} level={1} label={`Questão ${idx + 1} de ${total}`} focusRef={prompt} />
         {q.aiAssisted ? <p className="muted small">Questão escrita com apoio de IA e revisada por pessoas.</p> : null}
-        <div className="opts" role="group" aria-label="Alternativas">
+        {q.interaction ? <Interact q={q} value={resp} fb={fb} onChange={setResp} /> : <div className="opts" role="group" aria-label="Alternativas">
           {q.options.map((o, i) => <Option key={`${q.id}-${o.position}`} q={q} o={o} i={i} selected={sel} fb={fb} onPick={setSel} />)}
-        </div>
+        </div>}
       </div>
       {fbErr ? <div className="quiz-foot"><Banner kind="error">{fbErr}</Banner></div> : null}
       {!fb ? (
-        <div className="quiz-foot"><button type="button" className="btn btn-primary btn-lg" disabled={sel === null || busy} onClick={() => void check()}>Verificar</button></div>
+        <div className="quiz-foot"><button type="button" className="btn btn-primary btn-lg" disabled={!ready || busy} onClick={() => void check()}>Verificar</button></div>
       ) : (
-        <div className={`sheet ${fb.correct ? 'ok' : 'no'}`} ref={sheet} tabIndex={-1} role="status" aria-live="polite">
-          <div className="sheet-head"><div className="sheet-title">{fb.correct ? 'Correto!' : 'Quase. Veja o porquê'}</div>{fb.xpEarned > 0 ? <span className="chip chip-xp small"><Bolt />+{fb.xpEarned} XP</span> : null}</div>
-          <div className="small explain"><RichText source={fb.explanation} breaks /></div>
-          {fb.correct ? null : <p className="small strong" style={{ margin: 0 }}>Esta questão volta na sua revisão.</p>}
-          <button type="button" className="btn btn-lg sheet-btn" disabled={busy} onClick={next}>{last ? 'Ver resultado' : fb.correct ? 'Continuar' : 'Entendi'}</button>
+        <div className={`sheet ${fb.correct || fb.pending ? 'ok' : 'no'}`} ref={sheet} tabIndex={-1} role="status" aria-live="polite">
+          <div className="sheet-head"><div className="sheet-title">{fb.pending ? 'Compare com o modelo' : fb.solution?.format === 'open_text' ? (fb.correct ? 'Muito bem!' : 'Anotado') : fb.correct ? 'Correto!' : 'Quase. Veja o porquê'}</div>{fb.xpEarned > 0 ? <span className="chip chip-xp small"><Bolt />+{fb.xpEarned} XP</span> : null}</div>
+          <Solution fb={fb} /><SelfGrade fb={fb} busy={busy} onGrade={(ok) => void grade(ok)} />
+          {fb.pending ? null : <div className="small explain"><RichText source={fb.explanation} breaks /></div>}
+          {fb.correct || fb.solution?.format === 'open_text' ? null : <p className="small strong" style={{ margin: 0 }}>Esta questão volta na sua revisão.</p>}
+          {fb.pending ? null : <button type="button" className="btn btn-lg sheet-btn" disabled={busy} onClick={next}>{last ? 'Ver resultado' : fb.correct ? 'Continuar' : 'Entendi'}</button>}
           <ReportProblem questionId={q.id} />
         </div>
       )}

@@ -67,8 +67,11 @@ export function createPath(db: Db, actor: Actor, input: { goalId: number; slug: 
 /** Troca o plano inteiro de uma vez (tudo ou nada). Exige a versão que a pessoa estava vendo. */
 export function savePlan(db: Db, actor: Actor, id: number, version: number, sections: PlanSection[]): PathPlan {
   need(actor, 'structure:manage');
-  return transaction(db, () => {
-    const p = getPath(db, id); if (p.version !== version) throw conflict('stale_version', 'Esta trilha foi alterada por outra pessoa. Recarregue e tente de novo.');
+  return transaction(db, () => savePlanIn(db, actor, id, version, sections));
+}
+/** O mesmo, para quem já está numa transação. */
+export function savePlanIn(db: Db, actor: Actor, id: number, version: number, sections: PlanSection[]): PathPlan {
+    need(actor, 'structure:manage'); const p = getPath(db, id); if (p.version !== version) throw conflict('stale_version', 'Esta trilha foi alterada por outra pessoa. Recarregue e tente de novo.');
     const problems = validatePlan(db, sections); if (problems.length) throw new HttpError(422, 'invalid_plan', 'O plano da trilha tem problemas.', problems.map((message) => ({ field: 'sections', message })));
     // Quem continua na trilha mantém a data e a versão de quando entrou.
     const since = new Map((db.prepare('SELECT i.lesson_id l, MIN(i.lesson_version) v, MIN(i.created_at) c FROM path_items i JOIN path_stages s ON s.id = i.stage_id WHERE s.path_id = ? GROUP BY i.lesson_id').all(id) as { l: number; v: number; c: string | null }[]).map((r) => [r.l, r])); const at = new Date().toISOString();
@@ -82,7 +85,6 @@ export function savePlan(db: Db, actor: Actor, id: number, version: number, sect
     for (const g of sections.flatMap((s) => s.stages)) for (const r of new Set(g.requires)) db.prepare('INSERT INTO path_stage_requirements (stage_id, requires_stage_id) VALUES (?, ?)').run(stageIds.get(g.nodeId)!, stageIds.get(r)!);
     db.prepare('UPDATE learning_paths SET version = version + 1, updated_at = ? WHERE id = ?').run(new Date().toISOString(), id); snapshot(db, id, actor);
     recordAudit(db, { actor, action: 'path.update', targetType: 'learning_path', targetId: id }); return getPlan(db, id);
-  });
 }
 /** Publicar uma trilha arquiva a anterior do mesmo objetivo: o aluno segue uma por vez. */
 export function setPathStatus(db: Db, actor: Actor, id: number, version: number, status: PathInfo['status']): PathInfo {

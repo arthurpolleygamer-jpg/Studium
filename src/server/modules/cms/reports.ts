@@ -99,7 +99,7 @@ export function coverageReport(db: Db, actor: Actor): CoverageSubject[] {
   const topicsQ = db.prepare('SELECT id, name FROM topics WHERE subject_id = ? ORDER BY position, id');
   const lessonsQ = db.prepare(`
     SELECT l.id, l.title, l.status,
-           (SELECT COUNT(*) FROM questions q WHERE q.lesson_id = l.id AND q.status = 'published') AS qs
+           (SELECT COUNT(*) FROM lesson_questions x JOIN questions q ON q.id = x.question_id WHERE x.lesson_id = l.id AND q.status = 'published') AS qs
       FROM lessons l WHERE l.topic_id = ? ORDER BY l.position, l.id`);
   return subjects.map((s) => ({
     subjectId: s.id, name: s.name,

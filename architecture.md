@@ -290,4 +290,15 @@ Formato público em `docs/pacote/ESPECIFICACAO.md`; esquemas em `docs/pacote/sch
 - **IA externa:** `cms_revisions.external_ai`. Sem declaração de ferramenta, trata como IA. Aprovar exige confirmação de leitura; o aluno vê o aviso de apoio de IA.
 - **Aprovação em lote** só vale para rascunho idêntico à prévia deste envio; se mudou depois, precisa ser aberto.
 - **Segurança:** leitura em worker, 30 MB / 80 MB aberto / 3.000 arquivos, descompactação para no tamanho declarado, sem caminho externo, atalho, nome repetido, script ou SVG como imagem. O envio não muda nem é apagado (gatilhos).
-- **Guardado, ainda não usado:** atividades, avaliações, trilhas, pré-requisitos, traduções, referências, vídeo e áudio dentro do pacote e os tipos de questão sem atividade no app. Aparecem como "Guardado", com o motivo.
+- **Guardado, ainda não usado:** traduções, referências, vídeo dentro do pacote e múltipla escolha fora de 4 ou 5 alternativas.
+
+## Aulas interativas e todos os tipos de questão (0028)
+
+- **Tipos de questão:** `questions.interaction` (JSON, nulo = múltipla escolha) guarda o objeto `Interaction` de `shared/interactions.ts`. `publicView` é a única forma de mandá-lo ao aluno antes da resposta. Correção por regra em `answers/grade.ts`, a mesma para lição, revisão e simulado.
+- **Discursiva:** ninguém corrige pela pessoa. Ela compara com o modelo (`/self-grade`). Dá XP uma vez; fica fora da revisão, do domínio e das provas.
+- **Atividade** = lição com `role = 'activity'`. `lesson_shared_questions` reaproveita questões sem copiá-las; a view `lesson_questions` é de onde se lê o questionário. **Avaliação** = simulado.
+- **Animação** = dados (`shared/scene.ts`): seis cenas, etapas, controles, desafios. Validada no servidor (`cms/scene.ts`), desenhada por `web/shared/ScenePlayer.tsx`. Expressões passam por um interpretador próprio: não há `eval`, e a política de segurança da página o proibiria.
+- **O que tocar** é regra fixa: gravação da etapa, depois voz do aparelho em português, depois só texto. O som curto vem do autor ou do que a etapa faz. Nada toca antes de a pessoa pedir.
+- **Áudio** em `audio_files` (BLOB, até 10 MB, conferido pelo conteúdo), entregue em intervalos (o iPhone exige). O aluno só baixa o que está em lição publicada (`lesson_audio`).
+- **Dependências na publicação:** atividade e prova guardam os `content_id` das questões e os resolvem ao publicar (`packages/link.ts`).
+- **Trilha do pacote** (`packages/paths.ts`): encaixa na atual, substitui ou cria objetivo novo, pela mesma função que grava qualquer trilha. Pode ser desfeita enquanto ninguém mexer depois.

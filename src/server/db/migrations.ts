@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { interactiveLessons } from './migrations-interactive';
 import { contentPackages } from './migrations-packages';
 import { contentEngine, engineHistory } from './migrations-engine';
 import { answerRegistry, contentLinks, curriculumTree } from './migrations-structure';
@@ -909,4 +910,5 @@ export const migrations: Migration[] = [
   contentEngine,
   engineHistory,
   contentPackages,
+  interactiveLessons,
 ];

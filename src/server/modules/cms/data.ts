@@ -5,15 +5,20 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Db } from '../../db/connection';
 import type { Difficulty } from '../../../shared/api';
+import type { Interaction } from '../../../shared/interactions';
+import type { Scene } from '../../../shared/scene';
 
 export type EntityType = 'lesson' | 'question' | 'exam';
 
-export type BlockKind = 'text' | 'example' | 'callout' | 'image';
+export type BlockKind = 'text' | 'example' | 'callout' | 'image' | 'audio' | 'animation';
+export interface AudioData { title: string; /** nulo: a voz do aparelho lê o texto do bloco */ audioId: number | null }
 export interface LessonBlock {
   kind: BlockKind;
   /** Markdown (text/example/callout) ou legenda (image). */
   body: string;
   mediaId: number | null;
+  /** Só em áudio (AudioData) e animação (Scene). No áudio, `body` é a transcrição; na animação, a descrição em texto. */
+  data?: AudioData | Scene;
 }
 export interface LessonData {
   topicId: number;
@@ -21,6 +26,10 @@ export interface LessonData {
   summary: string;
   xpReward: number;
   blocks: LessonBlock[];
+  /** Presente só em atividade (lição de prática). */
+  role?: 'activity';
+  /** Questões de outras lições reaproveitadas, na ordem. Presente só quando há alguma. */
+  sharedQuestionIds?: number[];
 }
 export type Origin = 'authorial' | 'official' | 'adapted';
 export interface QuestionData {
@@ -36,6 +45,8 @@ export interface QuestionData {
   year: number | null;
   referenceIds: number[];
   mediaId: number | null;
+  /** Presente quando não é múltipla escolha: aí `options` é vazio e `correct`, -1. */
+  interaction?: Interaction;
 }
 export interface ExamData {
   title: string;
@@ -47,26 +58,28 @@ export interface ExamData {
 export type RevisionData = LessonData | QuestionData | ExamData;
 
 export function snapshotLesson(db: Db, id: number): LessonData | null {
-  const r = db.prepare('SELECT topic_id, title, summary, xp_reward FROM lessons WHERE id = ?').get(id) as
-    | { topic_id: number; title: string; summary: string; xp_reward: number }
+  const r = db.prepare('SELECT topic_id, title, summary, xp_reward, role FROM lessons WHERE id = ?').get(id) as
+    | { topic_id: number; title: string; summary: string; xp_reward: number; role: string }
     | undefined;
   if (!r) return null;
   const blocks = db
-    .prepare('SELECT kind, body, media_id FROM lesson_blocks WHERE lesson_id = ? ORDER BY position')
-    .all(id) as { kind: BlockKind; body: string; media_id: number | null }[];
+    .prepare('SELECT kind, body, media_id, data FROM lesson_blocks WHERE lesson_id = ? ORDER BY position')
+    .all(id) as { kind: BlockKind; body: string; media_id: number | null; data: string | null }[];
+  const shared = (db.prepare('SELECT question_id q FROM lesson_shared_questions WHERE lesson_id = ? ORDER BY position').all(id) as { q: number }[]).map((x) => x.q);
   return {
     topicId: r.topic_id, title: r.title, summary: r.summary, xpReward: r.xp_reward,
-    blocks: blocks.map((b) => ({ kind: b.kind, body: b.body, mediaId: b.media_id })),
+    blocks: blocks.map((b) => ({ kind: b.kind, body: b.body, mediaId: b.media_id, ...(b.data === null ? {} : { data: JSON.parse(b.data) as AudioData | Scene }) })),
+    ...(r.role === 'activity' ? { role: 'activity' as const } : {}), ...(shared.length ? { sharedQuestionIds: shared } : {}),
   };
 }
 
 export function snapshotQuestion(db: Db, id: number): QuestionData | null {
   const q = db
-    .prepare('SELECT lesson_id, prompt, explanation, difficulty, source, origin, bank_id, year, media_id FROM questions WHERE id = ?')
+    .prepare('SELECT lesson_id, prompt, explanation, difficulty, source, origin, bank_id, year, media_id, interaction FROM questions WHERE id = ?')
     .get(id) as
     | {
         lesson_id: number; prompt: string; explanation: string; difficulty: Difficulty; source: string;
-        origin: Origin; bank_id: number | null; year: number | null; media_id: number | null;
+        origin: Origin; bank_id: number | null; year: number | null; media_id: number | null; interaction: string | null;
       }
     | undefined;
   if (!q) return null;
@@ -80,6 +93,7 @@ export function snapshotQuestion(db: Db, id: number): QuestionData | null {
     origin: q.origin, bankId: q.bank_id, year: q.year,
     referenceIds: (db.prepare('SELECT reference_id FROM question_references WHERE question_id = ? ORDER BY reference_id').all(id) as { reference_id: number }[]).map((r) => r.reference_id),
     mediaId: q.media_id,
+    ...(q.interaction === null ? {} : { interaction: JSON.parse(q.interaction) as Interaction }),
   };
 }
 

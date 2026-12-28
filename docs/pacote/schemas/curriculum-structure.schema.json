@@ -1,5 +1,5 @@
 {
- "$id": "studium:scp:1.0.0:curriculum-structure",
+ "$id": "studium:scp:1.1.0:curriculum-structure",
  "title": "curriculum-structure",
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "type": "object",

@@ -1,5 +1,5 @@
 {
- "$id": "studium:scp:1.0.0:block-table",
+ "$id": "studium:scp:1.1.0:block-table",
  "title": "block-table",
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "type": "object",

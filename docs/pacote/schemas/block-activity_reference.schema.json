@@ -1,5 +1,5 @@
 {
- "$id": "studium:scp:1.0.0:block-activity_reference",
+ "$id": "studium:scp:1.1.0:block-activity_reference",
  "title": "block-activity_reference",
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "type": "object",

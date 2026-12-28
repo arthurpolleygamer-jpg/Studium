@@ -8,7 +8,7 @@ import { localDate } from '../../lib/time';
 import { requireAuth } from '../auth/middleware';
 import { getActiveGoal } from '../goals/service';
 import { getXpSummary } from '../xp/service';
-import { answerQuestion, attemptMistakes, finishAttempt, startAttempt } from './attempts';
+import { answerQuestion, attemptMistakes, finishAttempt, selfGrade, startAttempt } from './attempts';
 import { buildTrailResponse } from './progress';
 
 /** Id numérico em rota: qualquer coisa que não seja inteiro positivo é "não encontrado". */
@@ -19,7 +19,8 @@ function idParam(raw: string | undefined): number {
 
 const answerSchema = z.object({
   questionId: z.number().int().positive(),
-  position: z.number().int().min(0).max(9),
+  position: z.number().int().min(0).max(9).optional(),
+  response: z.record(z.string(), z.unknown()).optional(),
   ...signalsShape,
 });
 
@@ -56,7 +57,15 @@ export function registerLearningRoutes(router: Router, deps: AppDeps): void {
     requireAuth(deps, async (ctx) => {
       const attemptId = idParam(ctx.params.attemptId);
       const input = parse(answerSchema, await ctx.readJson());
-      return { body: answerQuestion(db, ctx.user, attemptId, input.questionId, input.position, deps.clock(), signalsOf(input)) };
+      return { body: answerQuestion(db, ctx.user, attemptId, input.questionId, input, deps.clock(), signalsOf(input)) };
+    }),
+  );
+
+  router.post(
+    '/api/attempts/:attemptId/self-grade',
+    requireAuth(deps, async (ctx) => {
+      const b = parse(z.object({ questionId: z.number().int().positive(), correct: z.boolean() }).strict(), await ctx.readJson());
+      return { body: selfGrade(db, ctx.user, idParam(ctx.params.attemptId), b.questionId, b.correct, deps.clock()) };
     }),
   );
 

@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ExamAttemptResponse, ExamResult, ExamSession } from '../../../shared/api';
+import { isComplete, type InteractionResponse } from '../../../shared/interactions';
+import type { AttemptQuestion, ExamAttemptResponse, ExamResult, ExamSession } from '../../../shared/api';
 import { ApiError, errorText, get, post, put } from '../../shared/http';
 import { Link } from '../../shared/router';
 import { Banner, Loading } from '../../shared/ui';
 import { useRefocus } from '../a11y';
 import { Close } from '../icons';
+import { Interact } from '../Interact';
 import { QuestionPrompt } from '../RichText';
 import { ExamResultView } from './ExamResult';
 import { Option } from './Quiz';
 
-type Ans = { position: number | null; flagged: boolean };
+type Ans = { position: number | null; response?: InteractionResponse | null; flagged: boolean };
+const given = (a: Ans | undefined, q?: AttemptQuestion): boolean => !!a && (q?.interaction ? isComplete(q.interaction, a.response ?? null) : a.position !== null || (a.response ?? null) !== null);
 export const clock = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); const h = Math.floor(s / 3600); const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0'); const ss = String(s % 60).padStart(2, '0'); return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`; };
 const WARN = [10, 5, 1]; // minutos em que o leitor de tela avisa
 
@@ -23,8 +26,8 @@ export function ExamRun({ attemptId }: { attemptId: number }) {
 }
 
 function Running({ s, onDone }: { s: ExamSession; onDone: (r: ExamResult) => void }) {
-  const [ans, setAns] = useState<Record<number, Ans>>(() => Object.fromEntries(s.answers.map((a) => [a.questionId, { position: a.position, flagged: a.flagged }])));
-  const [idx, setIdx] = useState(() => { const i = s.answers.findIndex((a) => a.position === null); return i === -1 ? 0 : i; });
+  const [ans, setAns] = useState<Record<number, Ans>>(() => Object.fromEntries(s.answers.map((a) => [a.questionId, { position: a.position, response: a.response ?? null, flagged: a.flagged }])));
+  const [idx, setIdx] = useState(() => { const i = s.answers.findIndex((a) => !given(a)); return i === -1 ? 0 : i; });
   // Tempo restante medido com o relógio monotônico do navegador a partir da hora do servidor: mudar a hora do aparelho não altera nada.
   const base = useRef(performance.now()); const budget = useRef(Date.parse(s.deadlineAt) - Date.parse(s.serverNow)); const [left, setLeft] = useState(budget.current);
   const [say, setSay] = useState(''); const [view, setView] = useState<'question' | 'map'>('question'); const [ending, setEnding] = useState(false); const [endErr, setEndErr] = useState<string | null>(null);
@@ -37,7 +40,7 @@ function Running({ s, onDone }: { s: ExamSession; onDone: (r: ExamResult) => voi
       try {
         while (pending.current.size > 0) {
           const [q, a] = pending.current.entries().next().value as [number, Ans];
-          await put(`/api/exam-attempts/${s.attemptId}/answers`, { questionId: q, position: a.position, flagged: a.flagged });
+          await put(`/api/exam-attempts/${s.attemptId}/answers`, { questionId: q, ...(given(a, s.questions.find((x) => x.id === q)) ? (a.position !== null ? { position: a.position } : { response: a.response }) : { position: null }), flagged: a.flagged });
           if (pending.current.get(q) === a) pending.current.delete(q); // mudou durante o envio: continua na fila
         }
         setUnsaved(false);
@@ -69,7 +72,7 @@ function Running({ s, onDone }: { s: ExamSession; onDone: (r: ExamResult) => voi
     return () => { clearInterval(t); window.removeEventListener('online', retry); document.removeEventListener('visibilitychange', resync); window.removeEventListener('beforeunload', leave); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const total = s.questions.length; const q = s.questions[idx]!; const a = ans[q.id] ?? { position: null, flagged: false }; const blank = s.questions.filter((x) => (ans[x.id]?.position ?? null) === null).length; const flagged = s.questions.filter((x) => ans[x.id]?.flagged).length;
+  const total = s.questions.length; const q = s.questions[idx]!; const a = ans[q.id] ?? { position: null, flagged: false }; const blank = s.questions.filter((x) => !given(ans[x.id], x)).length; const flagged = s.questions.filter((x) => ans[x.id]?.flagged).length;
   const top = (
     <div className="quiz-top">
       <Link to="/simulados" className="icon-btn" aria-label="Sair da prova (o tempo continua contando)"><Close /></Link>
@@ -83,7 +86,7 @@ function Running({ s, onDone }: { s: ExamSession; onDone: (r: ExamResult) => voi
     <main className="quiz">{top}
       <div className="quiz-body"><h1 className="card-title" ref={focus as { current: HTMLHeadingElement | null }} tabIndex={-1}>Suas respostas</h1>
         <p className="muted small para">{total - blank} de {total} respondidas{flagged > 0 ? ` · ${flagged} para rever` : ''}</p>
-        <ol className="exam-map">{s.questions.map((x, i) => { const y = ans[x.id]; const done = (y?.position ?? null) !== null; return <li key={x.id}><button type="button" className={`exam-cell${done ? ' done' : ''}${y?.flagged ? ' flag' : ''}`} aria-label={`Questão ${i + 1}, ${done ? 'respondida' : 'em branco'}${y?.flagged ? ', para rever' : ''}`} onClick={() => { setIdx(i); setView('question'); }}>{i + 1}</button></li>; })}</ol>
+        <ol className="exam-map">{s.questions.map((x, i) => { const y = ans[x.id]; const done = given(y, x); return <li key={x.id}><button type="button" className={`exam-cell${done ? ' done' : ''}${y?.flagged ? ' flag' : ''}`} aria-label={`Questão ${i + 1}, ${done ? 'respondida' : 'em branco'}${y?.flagged ? ', para rever' : ''}`} onClick={() => { setIdx(i); setView('question'); }}>{i + 1}</button></li>; })}</ol>
         {problems}
         <div className="card settings" role="group" aria-label="Entregar"><div className="small">{blank > 0 ? `Você deixou ${blank === 1 ? '1 questão' : `${blank} questões`} em branco. ` : ''}Depois de entregar, não dá para mudar.</div>
           <button type="button" className="btn btn-primary" disabled={ending} onClick={() => void finish()}>{ending ? 'Entregando…' : 'Entregar prova'}</button><button type="button" className="btn" disabled={ending} onClick={() => setView('question')}>Voltar às questões</button></div>
@@ -97,7 +100,7 @@ function Running({ s, onDone }: { s: ExamSession; onDone: (r: ExamResult) => voi
           <button type="button" className={a.flagged ? 'flag-btn small on' : 'flag-btn small'} aria-pressed={a.flagged} onClick={() => change(q.id, { ...a, flagged: !a.flagged })}>{a.flagged ? 'Marcada para rever' : 'Marcar para rever'}</button></div>
         <QuestionPrompt prompt={q.prompt} image={q.image} level={1} label={`Questão ${idx + 1} de ${total}`} focusRef={focus} />
         {q.aiAssisted ? <p className="muted small">Questão escrita com apoio de IA e revisada por pessoas.</p> : null}
-        <div className="opts" role="group" aria-label="Alternativas">{q.options.map((o, i) => <Option key={`${q.id}-${o.position}`} q={q} o={o} i={i} selected={a.position} fb={null} onPick={(p) => change(q.id, { ...a, position: p === a.position ? null : p })} />)}</div>
+        {q.interaction ? <><Interact q={q} value={a.response ?? null} fb={null} onChange={(response) => change(q.id, { ...a, response })} />{a.response ? <button type="button" className="link-btn small" onClick={() => change(q.id, { ...a, response: null })}>Limpar resposta</button> : null}</> : <div className="opts" role="group" aria-label="Alternativas">{q.options.map((o, i) => <Option key={`${q.id}-${o.position}`} q={q} o={o} i={i} selected={a.position} fb={null} onPick={(p) => change(q.id, { ...a, position: p === a.position ? null : p })} />)}</div>}
         {problems}
       </div>
       <div className="quiz-foot exam-foot"><button type="button" className="btn" disabled={idx === 0} onClick={() => setIdx(idx - 1)}>Anterior</button><button type="button" className="btn" onClick={() => setView('map')}>Respostas</button>

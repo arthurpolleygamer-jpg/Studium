@@ -1,5 +1,5 @@
 {
- "$id": "studium:scp:1.0.0:lesson",
+ "$id": "studium:scp:1.1.0:lesson",
  "title": "lesson",
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "type": "object",
@@ -17,7 +17,7 @@
    "pattern": "^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$"
   },
   "schema_version": {
-   "default": "1.0.0",
+   "default": "1.1.0",
    "type": "string",
    "pattern": "^\\d{1,6}\\.\\d{1,6}\\.\\d{1,6}$"
   },

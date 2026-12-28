@@ -66,7 +66,7 @@ export function scheduleAfterAnswer(db: Db, a: ScheduleInput): ScheduleResult {
     return { stabilityBefore: item.stability, stabilityAfter: item.stability, intervalDays: item.interval_days, dueDate: item.due_date, changed: false };
   }
 
-  const { difficulty, options } = db.prepare('SELECT difficulty, (SELECT COUNT(*) FROM question_options o WHERE o.question_id = q.id) AS options FROM questions q WHERE id = ?').get(a.questionId) as { difficulty: Difficulty; options: number };
+  const { difficulty, options } = db.prepare(`SELECT difficulty, CASE json_extract(interaction, '$.format') WHEN 'true_false' THEN 2 ELSE MAX(2, MIN(5, COALESCE((SELECT NULLIF(COUNT(*), 0) FROM question_options o WHERE o.question_id = q.id), 5))) END AS options FROM questions q WHERE id = ?`).get(a.questionId) as { difficulty: Difficulty; options: number };
   const elapsed = daysBetween(item.last_reviewed_on, a.today);
   const n = nextState({
     stability: item.stability, lapses: item.lapses, elapsedDays: elapsed, correct: a.correct,

@@ -17,9 +17,9 @@ export interface AnswerInput<F extends AnswerFormat = AnswerFormat> extends Answ
   localDate: string; now: Date; xpEarned?: number;
 }
 
-interface QuestionNow { version: number; difficulty: string; topic_id: number; options: number }
+interface QuestionNow { version: number; difficulty: string; topic_id: number; options: number; format: AnswerFormat }
 const questionNow = (db: Db, id: number): QuestionNow => {
-  const q = db.prepare('SELECT q.version, q.difficulty, l.topic_id, (SELECT COUNT(*) FROM question_options o WHERE o.question_id = q.id) AS options FROM questions q JOIN lessons l ON l.id = q.lesson_id WHERE q.id = ?').get(id) as QuestionNow | undefined;
+  const q = db.prepare(`SELECT q.version, q.difficulty, l.topic_id, COALESCE(json_extract(q.interaction, '$.format'), 'multiple_choice') AS format, (SELECT COUNT(*) FROM question_options o WHERE o.question_id = q.id) AS options FROM questions q JOIN lessons l ON l.id = q.lesson_id WHERE q.id = ?`).get(id) as QuestionNow | undefined;
   if (!q) throw new Error(`Questão ${id} não existe.`); return q;
 };
 const optionCount = (format: AnswerFormat, q: QuestionNow): number | null => (format === 'multiple_choice' ? q.options : format === 'true_false' ? 2 : null);
@@ -45,19 +45,19 @@ export function gradeAnswer(db: Db, id: number, grade: Grade, feedback?: string)
 // ---- Prova: as questões são reservadas no início, a escolha pode mudar até a entrega --------------------------------------
 
 export function reserveSlots(db: Db, attemptId: number, userId: number, questionIds: readonly number[], positions: readonly number[]): void {
-  const ins = db.prepare("INSERT INTO answers (attempt_id, user_id, question_id, question_version, node_id, position, format, difficulty, option_count) VALUES (?, ?, ?, ?, ?, ?, 'multiple_choice', ?, ?)");
-  questionIds.forEach((id, i) => { const q = questionNow(db, id); ins.run(attemptId, userId, id, q.version, q.topic_id, positions[i] ?? i, q.difficulty, q.options); });
+  const ins = db.prepare("INSERT INTO answers (attempt_id, user_id, question_id, question_version, node_id, position, format, difficulty, option_count) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+  questionIds.forEach((id, i) => { const q = questionNow(db, id); ins.run(attemptId, userId, id, q.version, q.topic_id, positions[i] ?? i, q.format, q.difficulty, optionCount(q.format, q)); });
 }
 /** false = a questão não faz parte desta tentativa. */
-export function saveSlot(db: Db, attemptId: number, questionId: number, position: number | null, flagged: boolean, now: Date): boolean {
+export function saveSlot(db: Db, attemptId: number, questionId: number, answer: { format: AnswerFormat; response: any } | null, flagged: boolean, now: Date): boolean {
   return Number(db.prepare('UPDATE answers SET response = ?, flagged = ?, answered_at = ? WHERE attempt_id = ? AND question_id = ? AND recorded_at IS NULL')
-    .run(position === null ? null : encodeResponse('multiple_choice', { position }), flagged ? 1 : 0, now.toISOString(), attemptId, questionId).changes) > 0;
+    .run(answer === null ? null : encodeResponse(answer.format, answer.response), flagged ? 1 : 0, now.toISOString(), attemptId, questionId).changes) > 0;
 }
 /** Entrega: a escolha passa a valer. Em branco fica corrigida como errada na nota, mas sem `recorded_at`: não é evidência do que a pessoa sabe. */
-export function recordSlot(db: Db, id: number, a: { userId: number; questionId: number; correct: boolean; blank: boolean; localDate: string; now: Date }): void {
+export function recordSlot(db: Db, id: number, a: { userId: number; questionId: number; correct: boolean; score?: number; blank: boolean; localDate: string; now: Date }): void {
   // Versão, tópico, dificuldade e nº de alternativas são os do início da prova (gravados na reserva).
   db.prepare('UPDATE answers SET is_correct = ?, score = ?, recorded_at = ?, local_date = ?, previous_at = ? WHERE id = ?')
-    .run(a.correct ? 1 : 0, a.correct ? 1 : 0, a.blank ? null : a.now.toISOString(), a.blank ? null : a.localDate, a.blank ? null : previousAt(db, a.userId, a.questionId), id);
+    .run(a.correct ? 1 : 0, a.score ?? (a.correct ? 1 : 0), a.blank ? null : a.now.toISOString(), a.blank ? null : a.localDate, a.blank ? null : previousAt(db, a.userId, a.questionId), id);
 }
 
 /** A pessoa já respondeu esta questão numa atividade que vale? (Prova em andamento não conta.) */

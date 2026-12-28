@@ -27,8 +27,8 @@ await build({
 });
 
 fs.copyFileSync(path.join(root, 'src/web/index.html'), path.join(outDir, 'index.html'));
-fs.copyFileSync(path.join(root, 'src/web/admin/admin.css'), path.join(outDir, 'admin.css'));
-fs.copyFileSync(path.join(root, 'src/web/app/app.css'), path.join(outDir, 'app.css'));
+fs.writeFileSync(path.join(outDir, 'admin.css'), ['src/web/admin/admin.css', 'src/web/shared/scene.css'].map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join(''));
+fs.writeFileSync(path.join(outDir, 'app.css'), ['src/web/app/app.css', 'src/web/shared/scene.css'].map((f) => fs.readFileSync(path.join(root, f), 'utf8')).join(''));
 fs.cpSync(path.join(root, 'src/web/fonts'), path.join(outDir, 'fonts'), { recursive: true });
 // KaTeX: folha de estilo + só as fontes woff2 (o CSS lista woff2 primeiro; navegadores atuais nunca pedem as outras).
 const katexDist = path.join(root, 'node_modules', 'katex', 'dist');

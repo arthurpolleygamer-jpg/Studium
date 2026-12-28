@@ -2,7 +2,11 @@ import { transaction, type Db } from '../../db/connection';
 import type { AnswerFeedback, AnswerSignals, AttemptResult, Mistake, AttemptStart } from '../../../shared/api';
 import { HttpError, badRequest, conflict, notFound } from '../../http/errors';
 import { localDate } from '../../lib/time';
+import { showBlanks, type InteractionResponse } from '../../../shared/interactions';
 import { applyAnswer } from '../answers/apply';
+import { gradeQuestion, readAnswer, type AnswerBody } from '../answers/grade';
+import { gradeAnswer, setAnswerXp } from '../answers/registry';
+import { snapshotQuestion, type QuestionData } from '../cms/data';
 import { publishedPathId } from '../curriculum/paths';
 import { getActiveGoal } from '../goals/service';
 import { XP_FIRST_CORRECT, levelForXp } from '../xp/levels';
@@ -43,11 +47,19 @@ function assertLessonAvailable(db: Db, lessonId: number): void {
   if (l?.status !== 'published') throw conflict('lesson_unavailable', 'Esta lição não está mais disponível.');
 }
 
+/** A parte do retorno que depende do tipo da questão. Usada também na revisão. */
+export function feedbackOf(data: QuestionData, response: string, isCorrect: number | null, score: number | null): Pick<AnswerFeedback, 'selectedPosition' | 'correct' | 'correctPosition' | 'response' | 'solution' | 'score' | 'pending'> {
+  const r = JSON.parse(response) as { position?: number }; if (!data.interaction) return { selectedPosition: r.position ?? -1, correct: isCorrect === 1, correctPosition: data.correct };
+  return { selectedPosition: -1, correct: isCorrect === 1, correctPosition: -1, response: r as InteractionResponse, solution: data.interaction, ...(score === null ? { pending: true } : { score }) };
+}
+/** Questões que a lição apresenta: as dela e, na atividade, as reaproveitadas de outras. */
+const lessonQuestionIds = (db: Db, lessonId: number): number[] => (db.prepare("SELECT x.question_id id FROM lesson_questions x JOIN questions q ON q.id = x.question_id WHERE x.lesson_id = ? AND q.status = 'published' ORDER BY x.position").all(lessonId) as { id: number }[]).map((r) => r.id);
+
 function feedbackFor(db: Db, attemptId: number, questionId: number): AnswerFeedback | null {
-  const row = db.prepare("SELECT json_extract(response, '$.position') p, is_correct, xp_earned, question_version v FROM answers WHERE attempt_id = ? AND question_id = ?").get(attemptId, questionId) as { p: number; is_correct: number; xp_earned: number; v: number | null } | undefined;
+  const row = db.prepare("SELECT response r, is_correct, score, xp_earned, question_version v FROM answers WHERE attempt_id = ? AND question_id = ?").get(attemptId, questionId) as { r: string; is_correct: number | null; score: number | null; xp_earned: number; v: number | null } | undefined;
   if (!row) return null;
   const { data } = answeredQuestion(db, questionId, row.v);
-  return { questionId, selectedPosition: row.p, correct: row.is_correct === 1, correctPosition: data.correct, explanation: data.explanation, xpEarned: row.xp_earned, alreadyAnswered: true };
+  return { questionId, ...feedbackOf(data, row.r, row.is_correct, row.score), explanation: data.explanation, xpEarned: row.xp_earned, alreadyAnswered: true };
 }
 
 /** Inicia a tentativa de uma lição, ou retoma a que estiver aberta. */
@@ -73,7 +85,7 @@ export function startAttempt(db: Db, user: Actor, lessonId: number, now = new Da
     attemptId = Number(r.lastInsertRowid);
   }
 
-  const ids = (db.prepare("SELECT id FROM questions WHERE lesson_id = ? AND status = 'published' ORDER BY position").all(lessonId) as { id: number }[]).map((r) => r.id);
+  const ids = lessonQuestionIds(db, lessonId);
   // O que já foi respondido aparece como era; o resto, como está publicado agora.
   const versions = new Map((db.prepare('SELECT question_id q, question_version v FROM answers WHERE attempt_id = ?').all(attemptId) as { q: number; v: number | null }[]).map((r) => [r.q, r.v]));
   const questions = questionViews(db, ids, versions);
@@ -102,7 +114,7 @@ export function answerQuestion(
   user: Actor,
   attemptId: number,
   questionId: number,
-  position: number,
+  answer: AnswerBody,
   now = new Date(),
   signals: AnswerSignals = {},
 ): AnswerFeedback {
@@ -111,49 +123,44 @@ export function answerQuestion(
   if (attempt.finished_at) throw conflict('attempt_finished', 'Esta tentativa já foi finalizada.');
   assertLessonAvailable(db, attempt.lesson_id);
 
-  const question = db
-    .prepare("SELECT id, explanation FROM questions WHERE id = ? AND lesson_id = ? AND status = 'published'")
-    .get(questionId, attempt.lesson_id) as { id: number; explanation: string } | undefined;
-  if (!question) throw badRequest('question_not_in_lesson', 'A questão não pertence a esta lição.');
-
-  const options = db
-    .prepare('SELECT position, is_correct FROM question_options WHERE question_id = ?')
-    .all(questionId) as { position: number; is_correct: number }[];
-  const chosen = options.find((o) => o.position === position);
-  if (!chosen) throw badRequest('invalid_option', 'Alternativa inválida.');
-  const correctPosition = options.find((o) => o.is_correct === 1)!.position;
+  if (!lessonQuestionIds(db, attempt.lesson_id).includes(questionId)) throw badRequest('question_not_in_lesson', 'A questão não pertence a esta lição.');
+  const question = snapshotQuestion(db, questionId)!; const read = readAnswer(question, answer);
 
   // Reenvio (ex.: rede instável): devolve o que já foi registrado, sem trocar a resposta
   // nem conceder XP de novo.
   const previous = feedbackFor(db, attemptId, questionId);
   if (previous) return previous;
 
-  const correct = chosen.is_correct === 1;
-  const xp = transaction(db, () => {
-    const earned = correct ? awardXp(db, userId, 'question_first_correct', questionId, XP_FIRST_CORRECT, now) : 0;
+  const grade = gradeQuestion(question, read);
+  transaction(db, () => {
+    const earned = grade?.correct ? awardXp(db, userId, 'question_first_correct', questionId, XP_FIRST_CORRECT, now) : 0;
     // Toda resposta alimenta a revisão espaçada, o dia de estudo (sequência / meta diária) e o registro único.
-    applyAnswer(db, { attemptId, userId, questionId, format: 'multiple_choice', response: { position }, grade: { correct }, localDate: localDate(now, user.timezone), now, xpEarned: earned, ...signals });
+    applyAnswer(db, { attemptId, userId, questionId, format: read.format, response: read.response, grade, localDate: localDate(now, user.timezone), now, xpEarned: earned, ...signals });
     if (earned) db.prepare('UPDATE attempts SET xp_answers = xp_answers + ? WHERE id = ?').run(earned, attemptId);
-    return earned;
   });
+  return { ...feedbackFor(db, attemptId, questionId)!, alreadyAnswered: false };
+}
 
-  return {
-    questionId,
-    selectedPosition: position,
-    correct,
-    correctPosition,
-    explanation: question.explanation,
-    xpEarned: xp,
-    alreadyAnswered: false,
-  };
+/**
+ * Discursiva: ninguém corrige pela pessoa. Ela vê a resposta esperada e diz se a dela cobre o essencial. Vale para concluir a lição e dá o XP
+ * da questão uma vez; não entra na revisão espaçada nem no cálculo de domínio, porque autoavaliação não prova o que a pessoa sabe.
+ */
+export function selfGrade(db: Db, user: Actor, attemptId: number, questionId: number, correct: boolean, now = new Date()): AnswerFeedback {
+  const attempt = ownedAttempt(db, user.id, attemptId); if (attempt.finished_at) throw conflict('attempt_finished', 'Esta tentativa já foi finalizada.');
+  const a = db.prepare("SELECT id, is_correct ok FROM answers WHERE attempt_id = ? AND question_id = ? AND format = 'open_text'").get(attemptId, questionId) as { id: number; ok: number | null } | undefined; if (!a) throw notFound('Resposta não encontrada.');
+  if (a.ok === null) transaction(db, () => {
+    gradeAnswer(db, a.id, { correct }); const earned = correct ? awardXp(db, user.id, 'question_first_correct', questionId, XP_FIRST_CORRECT, now) : 0;
+    if (earned) { setAnswerXp(db, a.id, earned); db.prepare('UPDATE attempts SET xp_answers = xp_answers + ? WHERE id = ?').run(earned, attemptId); }
+  });
+  return { ...feedbackFor(db, attemptId, questionId)!, alreadyAnswered: a.ok !== null };
 }
 
 /** Finaliza a tentativa: calcula a nota, aprova (ou não), concede o bônus e atualiza a trilha. */
 /** O que a pessoa errou numa tentativa. Só depois de concluída: antes disso, seria uma cola. */
 export function attemptMistakes(db: Db, userId: number, attemptId: number): Mistake[] {
   if (!ownedAttempt(db, userId, attemptId).finished_at) throw conflict('attempt_open', 'Conclua a lição para ver o que errou.');
-  const rows = db.prepare("SELECT a.question_id q, a.question_version v, json_extract(a.response, '$.position') p FROM answers a JOIN questions q ON q.id = a.question_id WHERE a.attempt_id = ? AND a.is_correct = 0 ORDER BY q.position, q.id").all(attemptId) as { q: number; v: number | null; p: number }[];
-  return rows.map((r) => { const { data, image, label } = answeredQuestion(db, r.q, r.v); return { questionId: r.q, prompt: data.prompt, explanation: data.explanation, image, selected: label(r.p)!, correct: label(data.correct)! }; });
+  const rows = db.prepare("SELECT a.question_id q, a.question_version v, a.response p FROM answers a JOIN questions q ON q.id = a.question_id WHERE a.attempt_id = ? AND a.is_correct = 0 ORDER BY q.position, q.id").all(attemptId) as { q: number; v: number | null; p: string }[];
+  return rows.map((r) => { const { data, image, said, right } = answeredQuestion(db, r.q, r.v); return { questionId: r.q, prompt: showBlanks(data.prompt), explanation: data.explanation, image, selected: said(r.p)!, correct: right }; });
 }
 
 export function finishAttempt(db: Db, user: Actor, attemptId: number, now = new Date()): AttemptResult {
@@ -196,15 +203,15 @@ export function finishAttempt(db: Db, user: Actor, attemptId: number, now = new 
   if (attempt.finished_at) return result({ starsLit: [], unlocked: [] }, attempt);
 
   assertLessonAvailable(db, attempt.lesson_id);
-  const questionCount = (db.prepare("SELECT COUNT(*) c FROM questions WHERE lesson_id = ? AND status = 'published'").get(attempt.lesson_id) as { c: number }).c;
+  const questionCount = lessonQuestionIds(db, attempt.lesson_id).length;
   // Só conta respostas de questões ainda publicadas (uma questão arquivada no meio da tentativa sai da nota).
   const stats = db
     .prepare(
-      `SELECT COUNT(*) AS answered, COALESCE(SUM(a.is_correct), 0) AS correct
+      `SELECT COUNT(a.is_correct) AS answered, COALESCE(SUM(a.is_correct), 0) AS correct
          FROM answers a JOIN questions q ON q.id = a.question_id
-        WHERE a.attempt_id = ? AND q.status = 'published'`,
+        WHERE a.attempt_id = ? AND q.status = 'published' AND q.id IN (SELECT question_id FROM lesson_questions WHERE lesson_id = ?)`,
     )
-    .get(attemptId) as { answered: number; correct: number };
+    .get(attemptId, attempt.lesson_id) as { answered: number; correct: number };
   if (stats.answered < questionCount) {
     throw new HttpError(409, 'attempt_incomplete', 'Responda todas as questões antes de finalizar.', [
       { field: 'answered', message: `${stats.answered} de ${questionCount}` },

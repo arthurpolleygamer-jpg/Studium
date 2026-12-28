@@ -2,7 +2,7 @@
   "content_id": "aula-002",
   "content_type": "lesson",
   "schema_version": "1.0.0",
-  "content_version": "1.0.0",
+  "content_version": "1.1.0",
   "title": "Desconto e acréscimo",
   "description": "Calcular o preço depois de um desconto ou de um aumento.",
   "curriculum_refs": [
@@ -33,6 +33,62 @@
       "type": "example",
       "data": {
         "body": "R$ 150 com 20% de desconto: 0,8 × 150 = R$ 120."
+      }
+    },
+    {
+      "block_id": "anim",
+      "type": "animation",
+      "data": {
+        "description": "Duas barras: o preço de 150 reais e o preço com desconto, que muda conforme o aluno arrasta o desconto de 0 a 50 por cento.",
+        "animation": {
+          "title": "O preço com desconto",
+          "controls": [
+            {
+              "name": "d",
+              "label": "Desconto (%)",
+              "min": 0,
+              "max": 50,
+              "step": 5,
+              "value": 0
+            }
+          ],
+          "items": [
+            {
+              "id": "antes",
+              "label": "Preço original",
+              "value": 150,
+              "color": "gray"
+            },
+            {
+              "id": "depois",
+              "label": "Com desconto",
+              "value": "150*(1 - d/100)",
+              "color": "mint"
+            }
+          ],
+          "unit": "reais",
+          "max": 150,
+          "steps": [
+            {
+              "text": "Sem desconto, os dois preços são iguais."
+            },
+            {
+              "text": "Com {d}% de desconto, sobram {100-d}% do preço: {150*(1-d/100)} reais.",
+              "values": {
+                "d": 20
+              }
+            },
+            {
+              "text": "Qual desconto deixa o preço em 90 reais?",
+              "ask": {
+                "kind": "set",
+                "control": "d",
+                "value": 40,
+                "hint": "90 é quanto por cento de 150?"
+              }
+            }
+          ]
+        }
       }
     }
   ]

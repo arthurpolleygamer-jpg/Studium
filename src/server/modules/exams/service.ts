@@ -9,6 +9,8 @@ import type { ExamListItem, ExamResult, ExamSession, OpenExam } from '../../../s
 import { transaction, type Db } from '../../db/connection';
 import { HttpError, badRequest, conflict, notFound } from '../../http/errors';
 import { localDate } from '../../lib/time';
+import { showBlanks, type InteractionResponse } from '../../../shared/interactions';
+import { gradeQuestion, readAnswer } from '../answers/grade';
 import { recordSlot, reserveSlots, saveSlot } from '../answers/registry';
 import { getActiveGoal } from '../goals/service';
 import { answeredQuestion, questionViews } from '../learning/questions';
@@ -37,12 +39,12 @@ function close(db: Db, user: Actor, id: number, now: Date): void {
     const late = now.getTime() > Date.parse(a.deadline_at); const at = late ? new Date(a.deadline_at) : now; const day = localDate(at, user.timezone);
     // Questão despublicada durante a prova é anulada: não conta no total.
     // Corrige pela versão que estava na prova: editar a questão no meio não muda o que a pessoa leu nem o gabarito dela.
-    const rows = (db.prepare(`SELECT x.id, x.question_id q, x.question_version v, json_extract(x.response, '$.position') s
-      FROM answers x JOIN questions q ON q.id = x.question_id AND q.status = 'published' WHERE x.attempt_id = ? ORDER BY x.position`).all(id) as { id: number; q: number; v: number | null; s: number | null }[]).map((r) => ({ ...r, c: answeredQuestion(db, r.q, r.v).data.correct }));
+    const rows = (db.prepare(`SELECT x.id, x.question_id q, x.question_version v, x.response s
+      FROM answers x JOIN questions q ON q.id = x.question_id AND q.status = 'published' WHERE x.attempt_id = ? ORDER BY x.position`).all(id) as { id: number; q: number; v: number | null; s: string | null }[]).map((r) => { const d = answeredQuestion(db, r.q, r.v).data; return { ...r, g: r.s === null ? null : gradeQuestion(d, { format: d.interaction?.format ?? 'multiple_choice', response: JSON.parse(r.s) }) }; });
     let correct = 0; let xp = 0;
     for (const r of rows) {
-      const ok = r.s !== null && r.s === r.c; if (ok) correct++;
-      recordSlot(db, r.id, { userId: user.id, questionId: r.q, correct: ok, blank: r.s === null, localDate: day, now: at });
+      const ok = r.g?.correct === true; if (ok) correct++;
+      recordSlot(db, r.id, { userId: user.id, questionId: r.q, correct: ok, score: r.g?.score ?? (ok ? 1 : 0), blank: r.s === null, localDate: day, now: at });
       if (r.s === null) continue; // em branco vale zero na nota, mas não é evidência do que a pessoa sabe
       if (ok) xp += awardXp(db, user.id, 'question_first_correct', r.q, XP_FIRST_CORRECT, at);
       scheduleAfterAnswer(db, { userId: user.id, questionId: r.q, correct: ok, confidence: null, today: day, now: at });
@@ -93,20 +95,20 @@ export function getExam(db: Db, user: Actor, id: number, now: Date): { state: 'o
   let a = load(db, user.id, id);
   if (!a.finished_at && expired(a, now)) { close(db, user, id, now); a = load(db, user.id, id); }
   if (a.finished_at) return { state: 'finished', result: resultOf(db, a) };
-  const rows = db.prepare("SELECT question_id q, question_version v, json_extract(response, '$.position') s, flagged f FROM answers WHERE attempt_id = ? ORDER BY position").all(id) as { q: number; v: number | null; s: number | null; f: number }[];
+  const rows = db.prepare("SELECT question_id q, question_version v, response s, flagged f FROM answers WHERE attempt_id = ? ORDER BY position").all(id) as { q: number; v: number | null; s: string | null; f: number }[];
   const questions = questionViews(db, rows.map((r) => r.q), new Map(rows.map((r) => [r.q, r.v]))); const live = new Set(questions.map((q) => q.id));
-  return { state: 'open', session: { attemptId: id, title: a.title, deadlineAt: a.deadline_at, serverNow: now.toISOString(), questions, answers: rows.filter((r) => live.has(r.q)).map((r) => ({ questionId: r.q, position: r.s, flagged: r.f === 1 })) } };
+  return { state: 'open', session: { attemptId: id, title: a.title, deadlineAt: a.deadline_at, serverNow: now.toISOString(), questions, answers: rows.filter((r) => live.has(r.q)).map((r) => { const a = r.s === null ? null : (JSON.parse(r.s) as { position?: number }); return { questionId: r.q, position: a?.position ?? null, ...(a && a.position === undefined ? { response: a as unknown as InteractionResponse } : {}), flagged: r.f === 1 }; }) } };
 }
 
 /** Grava a escolha (pode mudar até entregar; null apaga). Não diz se está certa. */
-export function saveExamAnswer(db: Db, user: Actor, id: number, input: { questionId: number; position: number | null; flagged: boolean }, now: Date): void {
+export function saveExamAnswer(db: Db, user: Actor, id: number, input: { questionId: number; position?: number | null | undefined; response?: unknown; flagged: boolean }, now: Date): void {
   const a = load(db, user.id, id);
   if (!a.finished_at && expired(a, now)) close(db, user, id, now);
   if (a.finished_at || expired(a, now)) throw new HttpError(409, 'exam_over', 'O tempo acabou ou a prova já foi entregue.');
   const slot = db.prepare('SELECT question_version v FROM answers WHERE attempt_id = ? AND question_id = ?').get(id, input.questionId) as { v: number | null } | undefined;
   if (!slot) throw badRequest('question_not_in_exam', 'A questão não faz parte desta prova.');
-  if (input.position !== null && answeredQuestion(db, input.questionId, slot.v).data.options[input.position] === undefined) throw badRequest('invalid_option', 'Alternativa inválida.');
-  if (!saveSlot(db, id, input.questionId, input.position, input.flagged, now)) throw badRequest('question_not_in_exam', 'A questão não faz parte desta prova.');
+  const blank = (input.position ?? null) === null && (input.response ?? null) === null; const answer = blank ? null : readAnswer(answeredQuestion(db, input.questionId, slot.v).data, { position: input.position ?? undefined, response: input.response ?? undefined });
+  if (!saveSlot(db, id, input.questionId, answer, input.flagged, now)) throw badRequest('question_not_in_exam', 'A questão não faz parte desta prova.');
 }
 
 export function finishExam(db: Db, user: Actor, id: number, now: Date): ExamResult {
@@ -115,15 +117,15 @@ export function finishExam(db: Db, user: Actor, id: number, now: Date): ExamResu
 }
 
 function resultOf(db: Db, a: Attempt): ExamResult {
-  const rows = (db.prepare(`SELECT x.question_id q, x.question_version v, json_extract(x.response, '$.position') s, x.is_correct ok, sb.name subject
+  const rows = (db.prepare(`SELECT x.question_id q, x.question_version v, x.response s, x.is_correct ok, sb.name subject
     FROM answers x JOIN questions q ON q.id = x.question_id JOIN lessons l ON l.id = q.lesson_id JOIN topics t ON t.id = l.topic_id JOIN subjects sb ON sb.id = t.subject_id
-    WHERE x.attempt_id = ? ORDER BY x.position`).all(a.id) as { q: number; v: number | null; s: number | null; ok: number | null; subject: string }[]).map((r) => ({ ...r, ...answeredQuestion(db, r.q, r.v) }));
+    WHERE x.attempt_id = ? ORDER BY x.position`).all(a.id) as { q: number; v: number | null; s: string | null; ok: number | null; subject: string }[]).map((r) => ({ ...r, ...answeredQuestion(db, r.q, r.v) }));
   const counted = rows.filter((r) => r.ok !== null); const areas = new Map<string, { name: string; correct: number; total: number }>();
   for (const r of counted) { const s = areas.get(r.subject) ?? { name: r.subject, correct: 0, total: 0 }; s.total++; s.correct += r.ok!; areas.set(r.subject, s); }
   return {
     attemptId: a.id, examId: a.exam_id, title: a.title, correct: a.correct_count ?? 0, total: a.total ?? 0, blank: counted.filter((r) => r.s === null).length, annulled: rows.length - counted.length,
     percent: a.total ? Math.round(((a.correct_count ?? 0) * 100) / a.total) : 0, timeout: a.finish_reason === 'timeout', secondsUsed: Math.round((Date.parse(a.finished_at!) - Date.parse(a.started_at)) / 1000), finishedAt: a.finished_at!, xpEarned: a.xp_answers,
     subjects: [...areas.values()],
-    items: rows.map((r) => ({ questionId: r.q, prompt: r.data.prompt, image: r.image, selected: r.label(r.s), correct: r.label(r.data.correct)!, explanation: r.data.explanation, status: r.ok === null ? 'annulled' : r.s === null ? 'blank' : r.ok === 1 ? 'right' : 'wrong' })),
+    items: rows.map((r) => ({ questionId: r.q, prompt: showBlanks(r.data.prompt), image: r.image, selected: r.said(r.s), correct: r.right, explanation: r.data.explanation, status: r.ok === null ? 'annulled' : r.s === null ? 'blank' : r.ok === 1 ? 'right' : 'wrong' })),
   };
 }

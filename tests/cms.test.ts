@@ -36,6 +36,7 @@ describe('migração 0008: conteúdo existente vira publicado v1', () => {
     assert.equal(one(db, "SELECT COUNT(*) n FROM cms_revisions WHERE entity_type='question' AND status='published'").n, before.length);
     assert.equal(one(db, "SELECT COUNT(*) n FROM cms_revisions WHERE entity_type='lesson' AND status='published'").n, one(db, 'SELECT COUNT(*) n FROM lessons').n);
     // o JSON gerado pelo SQL da migração é IGUAL ao instantâneo feito pelo código (mesmo formato)
+    db.exec("ALTER TABLE lessons ADD COLUMN role TEXT NOT NULL DEFAULT 'lesson'; ALTER TABLE lesson_blocks ADD COLUMN data TEXT; ALTER TABLE questions ADD COLUMN interaction TEXT; CREATE TABLE lesson_shared_questions (lesson_id, question_id, position)"); // colunas da 0028: o instantâneo de hoje lido num banco antigo
     for (const r of rows(db, 'SELECT entity_type t, entity_id id, data, author_id FROM cms_revisions')) {
       assert.deepEqual(JSON.parse(r.data), snapshot(db, r.t, r.id), `${r.t}#${r.id}`);
       assert.equal(r.author_id, null);

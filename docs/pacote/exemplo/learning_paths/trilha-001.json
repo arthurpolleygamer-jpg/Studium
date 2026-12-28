@@ -1,0 +1,26 @@
+{
+  "content_id": "trilha-001",
+  "content_type": "learning_path",
+  "schema_version": "1.0.0",
+  "content_version": "1.0.0",
+  "title": "Porcentagem do zero",
+  "description": "Da ideia de parte de cem ao preço com desconto.",
+  "stages": [
+    {
+      "stage_id": "e1",
+      "curriculum_ref": "porcentagem",
+      "items": [
+        {
+          "content_id": "aula-001"
+        },
+        {
+          "content_id": "atividade-001",
+          "required": false
+        },
+        {
+          "content_id": "aula-002"
+        }
+      ]
+    }
+  ]
+}

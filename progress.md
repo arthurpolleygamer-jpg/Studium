@@ -654,3 +654,11 @@ Entregue: formato 1.0 com especificação, 30 esquemas e exemplo; guia para IA c
 Corrigido no caminho: ZIP que mente sobre o tamanho podia encher a memória; revisor não chegava ao pacote pelo menu; aprovação em lote valeria para rascunho editado depois da importação.
 Verificação: 676 testes gerais, 97 no navegador, varredura 8/8, 15 sabotagens (14 percebidas; a restante é uma permissão conferida duas vezes), servidor real atualizando banco da versão anterior.
 Dívidas: importar atividades, avaliações, trilhas e pré-requisitos (fases D e F); exportar pacote a partir do STUDIUM; questão com 2 ou 3 alternativas (decisão do dono).
+
+## 27/12/2026: pacotes completos e aulas interativas (formato 1.1)
+
+Entregue: oito tipos de questão no app e no painel, atividades, avaliações, trilhas aplicáveis e reversíveis, objetivo novo a partir de pacote, áudio, seis cenas de animação com desafios, narração gravada ou por voz do aparelho.
+Corrigido no caminho: `PdfPages` acusava erro ao sair da tela com a página carregando.
+Verificação: 707 testes gerais, 99 no navegador, varredura 8/8, 15 sabotagens (três escaparam, ganharam teste e passaram a ser percebidas), banco da versão anterior com pacote já importado atualizado sem perda.
+Limites: editor de animação é texto JSON com prévia; exportação em CSV não leva o gabarito dos novos tipos; vídeo só por link; voz depende do aparelho e não foi ouvida em aparelho real; áudio aumenta o banco e os backups.
+Dívidas: exportar pacote a partir do STUDIUM; questão com 2 ou 3 alternativas (decisão do dono).

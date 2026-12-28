@@ -4,7 +4,7 @@ import type { LessonSummary, SubjectSummary, TopicSummary, TrailResponse } from 
 
 interface SectionRow { id: number; node_id: number; slug: string; name: string }
 interface StageRow { id: number; section_id: number; node_id: number; parent_id: number | null; slug: string; name: string; description: string; position: number }
-interface ItemRow { stage_id: number; id: number; slug: string; title: string; summary: string; position: number; xp_reward: number; required: number; question_count: number }
+interface ItemRow { stage_id: number; id: number; slug: string; title: string; summary: string; position: number; xp_reward: number; required: number; role: string; media: number; question_count: number }
 interface Placed { id: number; parent_id: number | null; slug: string; name: string; role: string | null }
 
 /** Os elementos da árvore por id, para subir dela sem uma consulta por nível. */
@@ -33,8 +33,8 @@ export function getCatalog(db: Db, goalId: number): SubjectSummary[] {
   const stages = db.prepare("SELECT s.id, s.section_id, s.node_id, n.parent_id, n.slug, n.name, n.description, s.position FROM path_stages s JOIN curriculum_nodes n ON n.id = s.node_id WHERE s.path_id = ? AND n.status = 'published' ORDER BY s.position, s.id").all(pathId) as unknown as StageRow[];
   const items = db.prepare(
     `SELECT * FROM (
-       SELECT i.stage_id, l.id, l.slug, l.title, l.summary, i.position, l.xp_reward, i.required, i.id AS item_id,
-              (SELECT COUNT(*) FROM questions q WHERE q.lesson_id = l.id AND q.status = 'published') AS question_count
+       SELECT i.stage_id, l.id, l.slug, l.title, l.summary, i.position, l.xp_reward, l.role, EXISTS (SELECT 1 FROM lesson_blocks b WHERE b.lesson_id = l.id AND b.data IS NOT NULL) AS media, i.required, i.id AS item_id,
+              (SELECT COUNT(*) FROM lesson_questions x JOIN questions q ON q.id = x.question_id WHERE x.lesson_id = l.id AND q.status = 'published') AS question_count
          FROM path_items i JOIN path_stages s ON s.id = i.stage_id JOIN lessons l ON l.id = i.lesson_id
         WHERE s.path_id = ? AND l.status = 'published')
       -- lição sem nenhuma questão publicada não é jogável: fica fora da trilha
@@ -45,7 +45,7 @@ export function getCatalog(db: Db, goalId: number): SubjectSummary[] {
   const lessonsByStage = new Map<number, LessonSummary[]>();
   for (const l of items) {
     const list = lessonsByStage.get(l.stage_id) ?? [];
-    list.push({ id: l.id, slug: l.slug, title: l.title, summary: l.summary, position: l.position, questionCount: l.question_count, xpReward: l.xp_reward, required: l.required === 1 });
+    list.push({ id: l.id, slug: l.slug, title: l.title, summary: l.summary, position: l.position, questionCount: l.question_count, xpReward: l.xp_reward, required: l.required === 1, ...(l.role === 'activity' ? { activity: true } : {}), ...(l.media ? { media: true } : {}) });
     lessonsByStage.set(l.stage_id, list);
   }
   // Se as obrigatórias saíram do ar, as que sobraram passam a valer: estrela sem nada a cumprir nunca acenderia.

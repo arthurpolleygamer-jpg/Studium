@@ -1,0 +1,17 @@
+{
+  "content_id": "prova-001",
+  "content_type": "assessment",
+  "schema_version": "1.0.0",
+  "content_version": "1.0.0",
+  "title": "Prova rápida de porcentagem",
+  "description": "Seis questões para fechar o assunto.",
+  "duration_minutes": 15,
+  "question_ids": [
+    "questao-001",
+    "questao-003",
+    "questao-004",
+    "questao-007",
+    "questao-009",
+    "questao-010"
+  ]
+}

@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ApiError, get, post, put } from '../api';
 import { DIFFICULTY_LABEL, ORIGIN_LABEL } from '../labels';
+import { FORMAT_NAME, type Interaction, type InteractionFormat } from '../../../shared/interactions';
+import { BLANK, InteractionEditor, toEdit, toSave } from '../InteractionEditor';
 import { MAX_OPTIONS, MIN_OPTIONS, OPTION_LETTERS } from '../../../shared/question-text';
 import { QuestionPreview } from '../QuestionPreview';
 import { uploadImage } from '../upload';
@@ -13,12 +15,12 @@ interface Structure { subjects: { id: number; name: string; topics: { id: number
 interface Bank { id: number; name: string; kind: string; rightsStatus: string }
 interface Ref { id: number; title: string; verified: boolean }
 
-interface Form { lessonId: string; prompt: string; options: string[]; correct: number; explanation: string; difficulty: string; source: string; origin: string; bankId: string; year: string; referenceIds: number[]; mediaId: number | null }
-const EMPTY: Form = { lessonId: '', prompt: '', options: ['', '', '', ''], correct: 0, explanation: '', difficulty: 'medio', source: 'autoral', origin: 'authorial', bankId: '', year: '', referenceIds: [], mediaId: null };
+interface Form { lessonId: string; prompt: string; options: string[]; correct: number; explanation: string; difficulty: string; source: string; origin: string; bankId: string; year: string; referenceIds: number[]; mediaId: number | null; /** nulo = múltipla escolha */ interaction: Interaction | null }
+const EMPTY: Form = { lessonId: '', prompt: '', options: ['', '', '', ''], correct: 0, explanation: '', difficulty: 'medio', source: 'autoral', origin: 'authorial', bankId: '', year: '', referenceIds: [], mediaId: null, interaction: null };
 
 export function toPayload(f: Form) {
   return {
-    lessonId: Number(f.lessonId) || null, prompt: f.prompt.trim(), options: f.options.map((o) => o.trim()), correct: f.correct,
+    lessonId: Number(f.lessonId) || null, prompt: f.prompt.trim(), ...(f.interaction ? { options: [], correct: -1, interaction: toSave(f.interaction) } : { options: f.options.map((o) => o.trim()), correct: f.correct }),
     explanation: f.explanation.trim(), difficulty: f.difficulty, source: f.source.trim(), origin: f.origin,
     bankId: f.bankId ? Number(f.bankId) : null, year: f.year.trim() ? Number(f.year) : null, referenceIds: f.referenceIds, mediaId: f.mediaId,
   };
@@ -27,7 +29,7 @@ function fromData(d: Record<string, any>): Form {
   return {
     lessonId: d['lessonId'] ? String(d['lessonId']) : '', prompt: String(d['prompt'] ?? ''),
     options: Array.isArray(d['options']) && d['options'].length >= MIN_OPTIONS && d['options'].length <= MAX_OPTIONS ? d['options'].map(String) : ['', '', '', ''],
-    correct: Number.isInteger(d['correct']) ? d['correct'] : 0, explanation: String(d['explanation'] ?? ''),
+    interaction: d['interaction'] ? toEdit(d['interaction']) : null, correct: Number.isInteger(d['correct']) && d['correct'] >= 0 ? d['correct'] : 0, explanation: String(d['explanation'] ?? ''),
     difficulty: String(d['difficulty'] ?? 'medio'), source: String(d['source'] ?? ''), origin: String(d['origin'] ?? 'authorial'),
     bankId: d['bankId'] ? String(d['bankId']) : '', year: d['year'] ? String(d['year']) : '', referenceIds: Array.isArray(d['referenceIds']) ? d['referenceIds'] : [], mediaId: typeof d['mediaId'] === 'number' ? d['mediaId'] : null,
   };
@@ -94,7 +96,8 @@ export function QuestionEditor({ revisionId }: { revisionId: number | null }) {
             <><Field label="Texto alternativo" hint="Descreva o que a imagem mostra, com os dados necessários para resolver, sem entregar a resposta. Obrigatório."><TextInput name="alt" value={alt} onChange={setAlt} maxLength={200} /></Field>
               <Field label="Arquivo (PNG, JPEG ou WebP, até 2 MB)"><input type="file" name="image" accept="image/png,image/jpeg,image/webp" onChange={(e: { target: { files: FileList | null; value: string } }) => { const f = e.target.files?.[0]; e.target.value = ''; void upload(f); }} /></Field></>)}
         </fieldset>
-        <fieldset className="options-edit"><legend>Alternativas (marque a correta)</legend>
+        <Field label="Tipo de resposta"><Select name="format" value={form.interaction?.format ?? 'multiple_choice'} onChange={(v) => set('interaction', v === 'multiple_choice' ? null : BLANK[v as InteractionFormat])}>{Object.entries(FORMAT_NAME).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
+        {form.interaction ? <InteractionEditor key={form.interaction.format} value={form.interaction} onChange={(v) => set('interaction', v)} /> : <fieldset className="options-edit"><legend>Alternativas (marque a correta)</legend>
           {form.options.map((o, i) => (
             <div className={`row opt ${form.correct === i ? 'on' : ''}`} key={i}>
               <input type="radio" name="correct" aria-label={`Alternativa ${OPTION_LETTERS[i]} é a correta`} checked={form.correct === i} onChange={() => set('correct', i)} />
@@ -104,10 +107,10 @@ export function QuestionEditor({ revisionId }: { revisionId: number | null }) {
           ))}
           {form.options.length < MAX_OPTIONS ? <Button onClick={() => set('options', [...form.options, ''])}>+ Adicionar alternativa E</Button>
             : <div className="row"><Button disabled={form.correct >= MIN_OPTIONS} onClick={() => set('options', form.options.slice(0, MIN_OPTIONS))}>Remover alternativa E</Button>{form.correct >= MIN_OPTIONS ? <span className="field-hint">A E é a correta: marque outra antes de removê-la.</span> : null}</div>}
-        </fieldset>
+        </fieldset>}
         <Field label="Explicação" hint="Explique o raciocínio sem citar a posição (não escreva “a alternativa B”)."><TextArea name="explanation" value={form.explanation} onChange={(v) => set('explanation', v)} rows={4} maxLength={4000} /></Field>
         <div className="row"><Button onClick={() => setPreview(!preview)}>{preview ? 'Ocultar prévia' : 'Ver como o aluno vê'}</Button></div>
-        {preview ? <div className="panel" data-testid="question-preview"><QuestionPreview prompt={form.prompt} options={form.options} correct={form.correct} explanation={form.explanation} mediaId={form.mediaId} /></div> : null}
+        {preview ? <div className="panel" data-testid="question-preview"><QuestionPreview prompt={form.prompt} options={form.options} correct={form.correct} explanation={form.explanation} mediaId={form.mediaId} interaction={form.interaction ?? undefined} /></div> : null}
         <div className="grid2">
           <Field label="Dificuldade"><Select name="difficulty" value={form.difficulty} onChange={(v) => set('difficulty', v)}>{Object.entries(DIFFICULTY_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
           <Field label="Origem"><Select name="origin" value={form.origin} onChange={(v) => set('origin', v)}>{Object.entries(ORIGIN_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>

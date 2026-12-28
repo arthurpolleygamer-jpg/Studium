@@ -12,11 +12,12 @@ import { randomUUID } from 'node:crypto';
 import { transaction, type Db } from '../../db/connection';
 import { HttpError, conflict, forbidden, notFound } from '../../http/errors';
 import { placeLessonIn } from '../curriculum/paths';
-import { linkPackageContent, packageLessonPending } from '../packages/link';
+import { linkPackageContent, packageLessonPending, packageQuestions, placeAfterLesson } from '../packages/link';
 import type { Role } from '../../../shared/api';
 import { recordAudit } from '../admin/audit';
 import { can, type Permission } from '../admin/permissions';
-import { snapshot, type EntityType, type ExamData, type LessonData, type QuestionData, type RevisionData } from './data';
+import type { Scene } from '../../../shared/scene';
+import { snapshot, type AudioData, type LessonBlock, type EntityType, type ExamData, type LessonData, type QuestionData, type RevisionData } from './data';
 import { LEGAL_PATTERN, legalProblems } from './legal';
 import { assertInScope, isScoped, subjectOfData, subjectOfEntity, assignedSubjects } from './scope';
 import { validateExamData, validateLessonData, validateQuestionData } from './validate';
@@ -40,6 +41,8 @@ export interface Revision {
   updatedAt: string;
   /** Rascunho gerado (ou iniciado) por IA: exige confirmação de leitura ao aprovar. */
   aiAssisted: boolean;
+  /** Veio de pacote e usa questões do mesmo pacote: quantas são e quantas ainda não estão no ar. */
+  packageQuestions?: { total: number; missing: number };
 }
 
 interface Row {
@@ -68,8 +71,8 @@ const wrongState = (from: string, action: string) =>
   conflict('invalid_transition', `Não é possível ${action} uma revisão em "${from}".`);
 
 /** `lessonPending`: a aula da questão veio no mesmo pacote e ainda não foi publicada. A questão pode ser revisada; publicar continua exigindo a aula no ar. */
-function validate(db: Db, type: EntityType, input: unknown, lessonPending = false): RevisionData {
-  const data = lessonPending ? { ...(input as object), lessonId: 1 } : input;
+function validate(db: Db, type: EntityType, input: unknown, lessonPending = false, /** a atividade ou avaliação espera questões do mesmo pacote */ questionsPending = false): RevisionData {
+  const data = lessonPending ? { ...(input as object), lessonId: 1 } : questionsPending && type === 'exam' ? { ...(input as object), questionIds: [1] } : input;
   const v = type === 'lesson' ? validateLessonData(data) : type === 'question' ? validateQuestionData(data) : validateExamData(data);
   if (!v.ok) throw new HttpError(422, 'validation_failed', 'O conteúdo não atende às regras de publicação.', v.problems);
   const problems: { field: string; message: string }[] = [];
@@ -80,17 +83,20 @@ function validate(db: Db, type: EntityType, input: unknown, lessonPending = fals
       if (b.mediaId !== null && !db.prepare('SELECT 1 FROM media WHERE id = ?').get(b.mediaId)) {
         problems.push({ field: `blocks.${i}.mediaId`, message: 'Imagem inexistente.' });
       }
+      for (const a of audioIds(b)) if (!db.prepare('SELECT 1 FROM audio_files WHERE id = ?').get(a)) problems.push({ field: `blocks.${i}.data`, message: 'Áudio inexistente.' });
     });
+    for (const q of d.sharedQuestionIds ?? []) if (!db.prepare('SELECT 1 FROM questions WHERE id = ?').get(q)) problems.push({ field: 'sharedQuestionIds', message: `Questão ${q} inexistente.` });
   } else if (type === 'exam') {
     // Só questões publicadas, de lição publicada e com direitos em dia (o banco pode ter mudado desde que a questão entrou no ar).
-    (v.data as ExamData).questionIds.forEach((qid, i) => {
-      const q = db.prepare(`SELECT q.status qs, l.status ls, q.origin, b.rights_status rights
+    if (!questionsPending) (v.data as ExamData).questionIds.forEach((qid, i) => {
+      const q = db.prepare(`SELECT json_extract(q.interaction, '$.format') fmt, q.status qs, l.status ls, q.origin, b.rights_status rights
                               FROM questions q JOIN lessons l ON l.id = q.lesson_id LEFT JOIN question_banks b ON b.id = q.bank_id WHERE q.id = ?`)
-        .get(qid) as { qs: string; ls: string; origin: string; rights: string | null } | undefined;
+        .get(qid) as { fmt: string | null; qs: string; ls: string; origin: string; rights: string | null } | undefined;
       const f = `questionIds.${i}`;
       if (!q) problems.push({ field: f, message: `Questão ${qid} inexistente.` });
       else if (q.qs !== 'published' || q.ls !== 'published') problems.push({ field: f, message: `Questão ${qid} não está publicada (arquivada ou em lição arquivada).` });
       else if (q.origin !== 'authorial' && !['cleared', 'licensed'].includes(q.rights ?? '')) problems.push({ field: f, message: `Questão ${qid}: os direitos de uso do banco de origem não estão liberados.` });
+      else if (q.fmt === 'open_text') problems.push({ field: f, message: `Questão ${qid} é discursiva: não há quem corrija numa prova com nota automática. Use-a em aula ou atividade.` });
     });
   } else {
     const d = v.data as QuestionData;
@@ -116,7 +122,7 @@ function validate(db: Db, type: EntityType, input: unknown, lessonPending = fals
         else usableLaw++;
       } else if (ref.verified_at === null) problems.push({ field: 'referenceIds', message: `Referência ${rid} ainda não foi verificada por uma pessoa.` });
     }
-    if (usableLaw === 0 && LEGAL_PATTERN.test([d.prompt, d.explanation, ...d.options].join(' '))) {
+    if (usableLaw === 0 && LEGAL_PATTERN.test([d.prompt, d.explanation, ...d.options, ...(d.interaction ? [JSON.stringify(d.interaction)] : [])].join(' '))) {
       problems.push({ field: 'referenceIds', message: 'Este texto cita legislação: vincule uma fonte legal vigente e verificada (norma, data do texto consolidado).' });
     }
   }
@@ -129,7 +135,7 @@ function asObject(data: unknown): Record<string, unknown> {
   if (typeof data !== 'object' || data === null || Array.isArray(data)) {
     throw new HttpError(400, 'invalid_data', 'Os dados da revisão devem ser um objeto.');
   }
-  if (JSON.stringify(data).length > 200_000) throw new HttpError(413, 'too_large', 'Conteúdo grande demais.');
+  if (JSON.stringify(data).length > 600_000) throw new HttpError(413, 'too_large', 'Conteúdo grande demais.');
   return data as Record<string, unknown>;
 }
 
@@ -194,6 +200,8 @@ export function updateDraft(db: Db, actor: Actor, id: number, data: unknown, not
   });
 }
 
+/** Áudios citados num bloco: o do bloco de áudio ou os das etapas da animação. */
+const audioIds = (b: LessonBlock): number[] => (b.kind === 'audio' ? [(b.data as AudioData).audioId ?? 0] : b.kind === 'animation' ? (b.data as Scene).steps.map((s) => s.audio ?? 0) : []).filter((x) => x > 0);
 const lessonPending = (db: Db, r: Row): boolean => r.entity_type === 'question' && (JSON.parse(r.data) as { lessonId?: number }).lessonId == null && packageLessonPending(db, r.id);
 
 export function submit(db: Db, actor: Actor, id: number): Revision {
@@ -202,7 +210,7 @@ export function submit(db: Db, actor: Actor, id: number): Revision {
     const r = load(db, id);
     if (r.status !== 'draft') throw wrongState(r.status, 'enviar para revisão');
     assertInScope(db, actor, [subjectOfRevision(db, r)]);
-    validate(db, r.entity_type, JSON.parse(r.data), lessonPending(db, r));
+    validate(db, r.entity_type, JSON.parse(r.data), lessonPending(db, r), packageQuestions(db, r.id) !== null);
     db.prepare("UPDATE cms_revisions SET status = 'in_review', submitted_at = ?, updated_at = ?, review_note = NULL WHERE id = ?").run(now(), now(), id);
     recordAudit(db, { actor, action: 'content.submit', targetType: `cms_${r.entity_type}`, targetId: id });
     return toRevision(load(db, id));
@@ -264,12 +272,15 @@ const lockLesson = (db: Db, lessonId: number) => db.prepare('UPDATE lessons SET 
 
 function writeBlocks(db: Db, lessonId: number, d: LessonData): void {
   db.prepare('DELETE FROM lesson_blocks WHERE lesson_id = ?').run(lessonId);
-  const ins = db.prepare('INSERT INTO lesson_blocks (lesson_id, position, kind, body, media_id) VALUES (?, ?, ?, ?, ?)');
-  d.blocks.forEach((b, i) => ins.run(lessonId, i, b.kind, b.body, b.mediaId));
+  const ins = db.prepare('INSERT INTO lesson_blocks (lesson_id, position, kind, body, media_id, data) VALUES (?, ?, ?, ?, ?, ?)');
+  d.blocks.forEach((b, i) => ins.run(lessonId, i, b.kind, b.body, b.mediaId, b.data === undefined ? null : JSON.stringify(b.data)));
+  db.prepare('DELETE FROM lesson_audio WHERE lesson_id = ?').run(lessonId); for (const a of new Set(d.blocks.flatMap(audioIds))) db.prepare('INSERT INTO lesson_audio (lesson_id, audio_id) VALUES (?, ?)').run(lessonId, a);
+  db.prepare('UPDATE lessons SET role = ? WHERE id = ?').run(d.role ?? 'lesson', lessonId);
+  db.prepare('DELETE FROM lesson_shared_questions WHERE lesson_id = ?').run(lessonId); (d.sharedQuestionIds ?? []).forEach((q, i) => db.prepare('INSERT INTO lesson_shared_questions (lesson_id, question_id, position) VALUES (?, ?, ?)').run(lessonId, q, i));
 }
 
 function writeQuestionMeta(db: Db, questionId: number, d: QuestionData): void {
-  db.prepare('UPDATE questions SET origin = ?, bank_id = ?, year = ?, media_id = ? WHERE id = ?').run(d.origin, d.bankId, d.year, d.mediaId, questionId);
+  db.prepare('UPDATE questions SET origin = ?, bank_id = ?, year = ?, media_id = ?, interaction = ? WHERE id = ?').run(d.origin, d.bankId, d.year, d.mediaId, d.interaction ? JSON.stringify(d.interaction) : null, questionId);
   db.prepare('DELETE FROM question_references WHERE question_id = ?').run(questionId);
   const ins = db.prepare('INSERT INTO question_references (question_id, reference_id) VALUES (?, ?)');
   for (const rid of d.referenceIds) ins.run(questionId, rid);
@@ -361,7 +372,8 @@ export function publish(db: Db, actor: Actor, id: number): Revision {
     if (r.status !== 'approved') throw wrongState(r.status, 'publicar');
     assertNotSandboxAi(db, r);
     if (lessonPending(db, r)) throw conflict('lesson_not_published', 'Publique primeiro a aula desta questão, que veio no mesmo pacote.');
-    const data = validate(db, r.entity_type, JSON.parse(r.data));
+    const wait = packageQuestions(db, r.id); if (wait?.missing.length) throw conflict('questions_not_published', `Publique primeiro as questões que vieram no mesmo pacote (faltam ${wait.missing.length}).`);
+    const data = validate(db, r.entity_type, { ...JSON.parse(r.data), ...wait?.patch });
     const live = r.entity_type === 'lesson'
       ? projectLesson(db, actor, r.entity_id, data as LessonData)
       : r.entity_type === 'exam'
@@ -375,7 +387,7 @@ export function publish(db: Db, actor: Actor, id: number): Revision {
     db.prepare(
       "UPDATE cms_revisions SET status = 'published', entity_id = ?, data = ?, publisher_id = ?, published_version = ?, published_at = ?, updated_at = ? WHERE id = ?",
     ).run(live.id, JSON.stringify(data), actor.id, live.version, now(), now(), id);
-    if (r.entity_type !== 'exam') linkPackageContent(db, id, r.entity_type, live.id);
+    linkPackageContent(db, id, r.entity_type, live.id, wait?.patch); if (r.entity_type === 'lesson' && r.entity_id === null) placeAfterLesson(db, id, live.id);
     recordAudit(db, { actor, action: 'content.publish', targetType: `cms_${r.entity_type}`, targetId: id, detail: { entityId: live.id, version: live.version } });
     return toRevision(load(db, id));
   });
@@ -406,7 +418,7 @@ export function getRevision(db: Db, id: number, actor?: Actor): Revision {
     // 404 (e não 403) para não revelar que a revisão existe em outra disciplina.
     if (isScoped(actor) && !assignedSubjects(db, actor.id).includes(subjectOfRevision(db, r) ?? -1)) throw notFound('Revisão não encontrada.');
   }
-  return toRevision(r);
+  const q = r.entity_type === 'question' ? null : packageQuestions(db, id); return { ...toRevision(r), ...(q ? { packageQuestions: { total: q.missing.length + Object.values(q.patch).reduce((n, l) => n + l.length, 0), missing: q.missing.length } } : {}) };
 }
 
 export function listRevisions(

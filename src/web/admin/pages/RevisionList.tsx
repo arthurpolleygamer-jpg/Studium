@@ -6,6 +6,7 @@ import { Banner, Filters, Loading, StatusBadge, Table } from '../ui';
 import type { RevisionStatus } from '../workflow';
 
 export interface RevisionDto {
+  packageQuestions?: { total: number; missing: number };
   id: number; entityType: 'lesson' | 'question' | 'exam'; entityId: number | null; status: RevisionStatus;
   data: Record<string, unknown>; note: string | null; reviewNote: string | null;
   aiAssisted?: boolean; authorId: number | null; reviewerId: number | null; publisherId: number | null; updatedAt: string; createdAt: string;

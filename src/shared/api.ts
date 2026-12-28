@@ -1,6 +1,8 @@
 // Tipos da API compartilhados entre servidor e front-end.
 // Regra: nunca importe nada de `src/server` ou `src/web` aqui.
 
+import type { Interaction, InteractionResponse, PublicInteraction } from './interactions';
+import type { Scene } from './scene';
 export interface ApiErrorBody {
   error: {
     code: string;
@@ -59,6 +61,10 @@ export interface LessonSummary {
   xpReward: number;
   /** false = opcional: dá XP, mas não trava a sequência nem conta para completar a estrela. */
   required: boolean;
+  /** Lição de prática (atividade). Ausente = aula. */
+  activity?: boolean;
+  /** Tem animação ou áudio: vale abrir a aula antes das questões. */
+  media?: boolean;
 }
 
 export interface TopicSummary {
@@ -153,13 +159,20 @@ export interface AttemptQuestion {
   /** Uma imagem por questão; `prompt` pode marcar o lugar com uma linha "[imagem]". Textos em Markdown com fórmulas: SANITIZAR ao exibir. */
   image: { url: string; alt: string } | null;
   options: { position: number; label: string }[];
+  /** Presente quando não é múltipla escolha (e então `options` é vazio). Nunca traz o gabarito. */
+  interaction?: PublicInteraction;
 }
 
 export interface AnswerFeedback {
   questionId: number;
+  /** Múltipla escolha: posições marcada e correta. Nos outros tipos, -1 (veja `response` e `solution`). */
   selectedPosition: number;
   correct: boolean;
   correctPosition: number;
+  /** Outros tipos: o que a pessoa respondeu, o gabarito e a nota de 0 a 1 (acerto parcial). */
+  response?: InteractionResponse; solution?: Interaction; score?: number;
+  /** Discursiva: falta a pessoa comparar com o modelo e dizer como foi. */
+  pending?: boolean;
   explanation: string;
   xpEarned: number;
   /** true quando a resposta já havia sido registrada (reenvio): nada mudou. */
@@ -332,10 +345,12 @@ export interface AuditEntry {
 // ---- Conteúdo de aula (aluno) ------------------------------------------------------------
 
 export interface LessonContentBlock {
-  kind: 'text' | 'example' | 'callout' | 'image';
+  kind: 'text' | 'example' | 'callout' | 'image' | 'audio' | 'animation';
   /** Markdown (a interface DEVE sanitizar ao renderizar) ou legenda da imagem. */
   body: string;
   image: { url: string; alt: string } | null;
+  audio?: { title: string; /** nulo: a voz do aparelho lê `body` */ url: string | null };
+  scene?: Scene;
 }
 export interface LessonContent {
   id: number;
@@ -389,7 +404,7 @@ export interface ExamSession {
   attemptId: number; title: string; deadlineAt: string;
   /** Hora do servidor: a tela mede o tempo restante a partir daqui, não do relógio do aparelho. */
   serverNow: string;
-  questions: AttemptQuestion[]; answers: { questionId: number; position: number | null; flagged: boolean }[];
+  questions: AttemptQuestion[]; answers: { questionId: number; position: number | null; response?: InteractionResponse | null; flagged: boolean }[];
 }
 export interface ExamResult {
   attemptId: number; examId: number; title: string; correct: number; total: number; blank: number; annulled: number; percent: number; timeout: boolean; secondsUsed: number; finishedAt: string; xpEarned: number;

@@ -36,6 +36,7 @@ describe('migração 0009 com dados reais', () => {
     migrate(db, migrations.slice(0, 7));
     seedLegacyContent(db);
     migrate(db, migrations.filter((m) => m.id < '0022')); // 0008 (cria a v1) + 0009 (acrescenta campos)
+    db.exec("ALTER TABLE lessons ADD COLUMN role TEXT NOT NULL DEFAULT 'lesson'; ALTER TABLE lesson_blocks ADD COLUMN data TEXT; ALTER TABLE questions ADD COLUMN interaction TEXT; CREATE TABLE lesson_shared_questions (lesson_id, question_id, position)"); // colunas da 0028: o instantâneo de hoje lido num banco antigo
     const revs = rows(db, "SELECT entity_type t, entity_id id, data FROM cms_revisions WHERE status='published'");
     assert.ok(revs.length > 40);
     for (const r of revs) assert.deepEqual(JSON.parse(r.data), snapshot(db, r.t, r.id), `${r.t}#${r.id}`);

@@ -218,5 +218,349 @@
       ]
     },
     "difficulty": "intermediate"
+  },
+  {
+    "content_id": "questao-005",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "multiple_select",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Quais destes valores são iguais a 50%?"
+          }
+        }
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "Metade se escreve 1/2, 0,5 ou 50/100."
+          }
+        }
+      ]
+    },
+    "difficulty": "basic",
+    "options": [
+      {
+        "option_id": "a",
+        "text": "1/2"
+      },
+      {
+        "option_id": "b",
+        "text": "0,5"
+      },
+      {
+        "option_id": "c",
+        "text": "5"
+      },
+      {
+        "option_id": "d",
+        "text": "1/5"
+      }
+    ],
+    "answer": {
+      "type": "multiple_select",
+      "correct_option_ids": [
+        "a",
+        "b"
+      ]
+    }
+  },
+  {
+    "content_id": "questao-006",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "true_false",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Um aumento de 10% seguido de um desconto de 10% volta ao preço original."
+          }
+        }
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "De 100, sobe para 110; 10% de 110 são 11, e o preço cai para 99."
+          }
+        }
+      ]
+    },
+    "difficulty": "basic",
+    "answer": {
+      "type": "true_false",
+      "value": false
+    }
+  },
+  {
+    "content_id": "questao-007",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "numeric",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Quanto é 15% de R$ 60?"
+          }
+        }
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "0,15 × 60 = 9."
+          }
+        }
+      ]
+    },
+    "difficulty": "basic",
+    "answer": {
+      "type": "numeric",
+      "value": 9,
+      "tolerance": 0,
+      "unit": "reais"
+    }
+  },
+  {
+    "content_id": "questao-008",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "fill_blank",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Para achar 10% de um número, divida por {{a}}. Para achar 1%, divida por {{b}}."
+          }
+        }
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "10% é um décimo; 1% é um centésimo."
+          }
+        }
+      ]
+    },
+    "difficulty": "basic",
+    "answer": {
+      "type": "fill_blank",
+      "blanks": [
+        {
+          "blank_id": "a",
+          "accepted": [
+            "10",
+            "dez"
+          ]
+        },
+        {
+          "blank_id": "b",
+          "accepted": [
+            "100",
+            "cem"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "content_id": "questao-009",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "matching",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Ligue cada porcentagem à fração."
+          }
+        }
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "25% é um quarto, 50% é metade e 20% é um quinto."
+          }
+        }
+      ]
+    },
+    "difficulty": "basic",
+    "left": [
+      {
+        "item_id": "a",
+        "text": "25%"
+      },
+      {
+        "item_id": "b",
+        "text": "50%"
+      },
+      {
+        "item_id": "c",
+        "text": "20%"
+      }
+    ],
+    "right": [
+      {
+        "item_id": "a",
+        "text": "1/4"
+      },
+      {
+        "item_id": "b",
+        "text": "1/2"
+      },
+      {
+        "item_id": "c",
+        "text": "1/5"
+      }
+    ],
+    "answer": {
+      "type": "matching",
+      "pairs": [
+        {
+          "left_id": "a",
+          "right_id": "a"
+        },
+        {
+          "left_id": "b",
+          "right_id": "b"
+        },
+        {
+          "left_id": "c",
+          "right_id": "c"
+        }
+      ]
+    }
+  },
+  {
+    "content_id": "questao-010",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "ordering",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Ponha do menor para o maior."
+          }
+        }
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "Em decimais: 0,08; 0,25; 0,3; 0,75."
+          }
+        }
+      ]
+    },
+    "difficulty": "basic",
+    "items": [
+      {
+        "item_id": "a",
+        "text": "8%"
+      },
+      {
+        "item_id": "b",
+        "text": "1/4"
+      },
+      {
+        "item_id": "c",
+        "text": "30%"
+      },
+      {
+        "item_id": "d",
+        "text": "3/4"
+      }
+    ],
+    "answer": {
+      "type": "ordering",
+      "ordered_ids": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    }
+  },
+  {
+    "content_id": "questao-011",
+    "content_type": "question",
+    "schema_version": "1.0.0",
+    "content_version": "1.0.0",
+    "question_type": "essay",
+    "statement": {
+      "blocks": [
+        {
+          "block_id": "e1",
+          "type": "paragraph",
+          "data": {
+            "text": "Explique com um exemplo por que dois descontos de 10% não são o mesmo que um desconto de 20%."
+          }
+        }
+      ]
+    },
+    "explanation": {
+      "blocks": [
+        {
+          "block_id": "x1",
+          "type": "paragraph",
+          "data": {
+            "text": "O segundo desconto é calculado sobre um preço que já baixou."
+          }
+        }
+      ]
+    },
+    "difficulty": "basic",
+    "answer": {
+      "type": "essay",
+      "expected": "De R$ 100, o primeiro desconto leva a R$ 90. O segundo tira 10% de 90, que são R$ 9, e o preço fica em R$ 81, e não em R$ 80.",
+      "criteria": [
+        "Usa um valor concreto",
+        "Mostra que o segundo desconto incide sobre o preço já reduzido"
+      ]
+    }
   }
 ]

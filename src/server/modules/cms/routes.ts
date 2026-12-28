@@ -10,6 +10,9 @@ import { exportQuestionsCsv } from './export';
 import { listLive } from './content';
 import { coverageReport, getDashboard, questionUsageReport } from './reports';
 import { importQuestions, MAX_IMPORT_BYTES } from './import';
+import type { Scene } from '../../../shared/scene';
+import { AUDIO_TYPES, audioReply, MAX_AUDIO_BYTES, storeAudio } from './audio';
+import type { AudioData } from './data';
 import { getMedia, MAX_MEDIA_BYTES, mediaVisibleToStudents, storeMedia } from './media';
 import * as rev from './revisions';
 import { listLegal, setLegalInfo, staleLegalQuestions } from './legal';
@@ -170,6 +173,13 @@ export function registerCmsRoutes(router: Router, deps: AppDeps): void {
     };
   }));
 
+  // ---- áudios ----------------------------------------------------------------------------
+  router.post('/api/admin/audio', requirePermission(deps, 'content:draft', async (ctx) => {
+    let title = ''; try { title = decodeURIComponent(String(ctx.req.headers['x-title'] ?? '')); } catch { throw badRequest('invalid_title', 'Título inválido.'); }
+    const a = storeAudio(db, ctx.user, { bytes: await ctx.readBytes(MAX_AUDIO_BYTES, AUDIO_TYPES), title }); return { status: 201, body: { audio: { ...a, url: `/api/audio/${a.id}` } } };
+  }));
+  router.get('/api/audio/:id', requireAuth(deps, (ctx) => audioReply(db, can(ctx.user.role, 'content:read'), id(ctx.params.id), ctx.req.headers.range)));
+
   // ---- importação / exportação -----------------------------------------------------------
   const SHEET_TYPES = ['text/csv', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/octet-stream'] as const;
   // Por padrão SIMULA (nada é gravado). Gravar exige commit=1 explícito.
@@ -221,16 +231,17 @@ export function registerCmsRoutes(router: Router, deps: AppDeps): void {
     const l = db.prepare(
       `SELECT l.id, l.title, l.summary FROM lessons l
         WHERE l.id = ? AND l.status = 'published'
-          AND EXISTS (SELECT 1 FROM questions q WHERE q.lesson_id = l.id AND q.status = 'published')`,
+          AND EXISTS (SELECT 1 FROM lesson_questions x JOIN questions q ON q.id = x.question_id WHERE x.lesson_id = l.id AND q.status = 'published')`,
     ).get(lessonId) as { id: number; title: string; summary: string } | undefined;
     if (!l) throw notFound('Lição não encontrada.');
     const blocks = db.prepare(
-      `SELECT b.kind, b.body, b.media_id, m.alt FROM lesson_blocks b LEFT JOIN media m ON m.id = b.media_id
+      `SELECT b.kind, b.body, b.media_id, b.data, m.alt FROM lesson_blocks b LEFT JOIN media m ON m.id = b.media_id
         WHERE b.lesson_id = ? ORDER BY b.position`,
-    ).all(lessonId) as { kind: LessonContent['blocks'][number]['kind']; body: string; media_id: number | null; alt: string | null }[];
+    ).all(lessonId) as { kind: LessonContent['blocks'][number]['kind']; body: string; media_id: number | null; data: string | null; alt: string | null }[];
+    const extra = (kind: string, data: string | null) => { if (data === null) return {}; if (kind === 'animation') return { scene: JSON.parse(data) as Scene }; const a = JSON.parse(data) as AudioData; return { audio: { title: a.title, url: a.audioId === null ? null : `/api/audio/${a.audioId}` } }; };
     const body: LessonContent = {
       id: l.id, title: l.title, summary: l.summary,
-      blocks: blocks.map((b) => ({ kind: b.kind, body: b.body, image: b.media_id === null ? null : { url: `/api/media/${b.media_id}`, alt: b.alt ?? '' } })),
+      blocks: blocks.map((b) => ({ kind: b.kind, body: b.body, image: b.media_id === null ? null : { url: `/api/media/${b.media_id}`, alt: b.alt ?? '' }, ...extra(b.kind, b.data) })),
     };
     return { body };
   }));

@@ -1,29 +1,35 @@
 import { useEffect, useState } from 'react';
 import { ApiError, get, post, put } from '../api';
-import { uploadImage } from '../upload';
+import type { Scene } from '../../../shared/scene';
+import { MediaPreview } from '../LessonPreview';
+import { uploadAudio, uploadImage } from '../upload';
 import { navigate } from '../router';
 import { useUnsaved } from '../unsaved';
 import { Markdown } from '../../shared/Markdown';
 import { Banner, Button, Field, Loading, Select, TextArea, TextInput } from '../ui';
 import type { RevisionDto } from './RevisionList';
 
-type Kind = 'text' | 'example' | 'callout' | 'image';
-interface Block { kind: Kind; body: string; mediaId: number | null; alt?: string }
-interface Form { topicId: string; title: string; summary: string; xpReward: string; blocks: Block[] }
+type Kind = 'text' | 'example' | 'callout' | 'image' | 'audio' | 'animation';
+interface Block { kind: Kind; body: string; mediaId: number | null; alt?: string; audio?: { title: string; audioId: number | null }; /** animação: o texto JSON em edição */ json?: string }
+interface Form { topicId: string; title: string; summary: string; xpReward: string; blocks: Block[]; activity: boolean; /** questões reaproveitadas de outras lições: preservadas */ shared: number[] | null }
 interface Structure { subjects: { name: string; topics: { id: number; name: string; unit: string }[] }[] }
-const KIND_LABEL: Record<Kind, string> = { text: 'Texto', example: 'Exemplo', callout: 'Destaque', image: 'Imagem' };
-const EMPTY: Form = { topicId: '', title: '', summary: '', xpReward: '20', blocks: [{ kind: 'text', body: '', mediaId: null }] };
+const KIND_LABEL: Record<Kind, string> = { text: 'Texto', example: 'Exemplo', callout: 'Destaque', image: 'Imagem', audio: 'Áudio', animation: 'Animação' };
+const EMPTY: Form = { topicId: '', title: '', summary: '', xpReward: '20', blocks: [{ kind: 'text', body: '', mediaId: null }], activity: false, shared: null };
+const parseScene = (t: string | undefined): Scene | null => { try { const v = JSON.parse(t ?? '') as unknown; return v && typeof v === 'object' && Array.isArray((v as Scene).steps) ? (v as Scene) : null; } catch { return null; } };
+const MODEL = JSON.stringify({ scene: 'grid', title: 'Partes de cem', controls: [{ name: 'p', label: 'Porcentagem', min: 0, max: 100, step: 1, value: 0 }], total: 100, columns: 10, filled: 'p', steps: [{ text: 'O quadro tem 100 casas.' }, { text: 'Pintar {p} casas é pintar {p}%.', values: { p: 25 } }, { text: 'Agora pinte 40%.', ask: { kind: 'set', control: 'p', value: 40 } }] }, null, 2);
 
 export function toLessonPayload(f: Form) {
   return {
     topicId: Number(f.topicId) || null, title: f.title.trim(), summary: f.summary.trim(), xpReward: Number(f.xpReward),
-    blocks: f.blocks.map((b) => ({ kind: b.kind, body: b.body, mediaId: b.kind === 'image' ? b.mediaId : null })),
+    blocks: f.blocks.map((b) => ({ kind: b.kind, body: b.body, mediaId: b.kind === 'image' ? b.mediaId : null, ...(b.kind === 'audio' ? { data: b.audio ?? { title: '', audioId: null } } : b.kind === 'animation' ? { data: parseScene(b.json) ?? {} } : {}) })),
+    ...(f.activity ? { role: 'activity' } : {}), ...(f.shared ? { sharedQuestionIds: f.shared } : {}),
   };
 }
 function fromData(d: Record<string, any>): Form {
   return {
     topicId: d['topicId'] ? String(d['topicId']) : '', title: String(d['title'] ?? ''), summary: String(d['summary'] ?? ''), xpReward: String(d['xpReward'] ?? 20),
-    blocks: Array.isArray(d['blocks']) && d['blocks'].length ? d['blocks'].map((b: any) => ({ kind: b.kind, body: String(b.body ?? ''), mediaId: b.mediaId ?? null })) : EMPTY.blocks,
+    blocks: Array.isArray(d['blocks']) && d['blocks'].length ? d['blocks'].map((b: any) => ({ kind: b.kind, body: String(b.body ?? ''), mediaId: b.mediaId ?? null, ...(b.kind === 'audio' ? { audio: b.data } : b.kind === 'animation' ? { json: JSON.stringify(b.data, null, 2) } : {}) })) : EMPTY.blocks,
+    activity: d['role'] === 'activity', shared: Array.isArray(d['sharedQuestionIds']) ? d['sharedQuestionIds'] : null,
   };
 }
 
@@ -58,6 +64,7 @@ export function LessonEditor({ revisionId }: { revisionId: number | null }) {
     } catch (e) { setErr(e instanceof ApiError ? e.message : 'Falha no envio da imagem.'); }
   }
   async function save(andSubmit: boolean) {
+    const broken = form.blocks.findIndex((b) => b.kind === 'animation' && !parseScene(b.json)); if (broken >= 0) { setErr(`Bloco ${broken + 1}: o texto da animação não está completo. Confira vírgulas, aspas e a lista "steps".`); return; }
     setBusy(true); setErr(null);
     try {
       let id = saved;
@@ -83,13 +90,15 @@ export function LessonEditor({ revisionId }: { revisionId: number | null }) {
         <Field label="Título"><TextInput name="title" value={form.title} onChange={(v) => set('title', v)} maxLength={200} /></Field>
         <Field label="Resumo"><TextArea name="summary" value={form.summary} onChange={(v) => set('summary', v)} rows={2} maxLength={500} /></Field>
         <Field label="XP ao concluir"><TextInput name="xpReward" value={form.xpReward} onChange={(v) => set('xpReward', v)} maxLength={4} /></Field>
+        <label className="check"><input type="checkbox" name="activity" checked={form.activity} onChange={() => set('activity', !form.activity)} /> É uma atividade de prática (o aluno vê “Atividade”, e não “Lição”)</label>
+        {form.shared?.length ? <p className="muted">Reaproveita {form.shared.length} questões de outras lições.</p> : null}
         <h2>Conteúdo</h2>
         <p className="muted">Escreva em Markdown. Fórmulas: <code>$x^2$</code> no texto ou <code>$$ ... $$</code> em bloco. HTML digitado aparece como texto.</p>
         {form.blocks.map((b, i) => (
           <div key={i} className={`block block-kind-${b.kind}`}>
             <div className="block-head">
               <strong>{i + 1}.</strong>
-              <Select aria-label={`Tipo do bloco ${i + 1}`} name={`kind${i}`} value={b.kind} onChange={(v) => setBlock(i, { kind: v as Kind, mediaId: v === 'image' ? b.mediaId : null })}>
+              <Select aria-label={`Tipo do bloco ${i + 1}`} name={`kind${i}`} value={b.kind} onChange={(v) => setBlock(i, { kind: v as Kind, mediaId: v === 'image' ? b.mediaId : null, ...(v === 'audio' && !b.audio ? { audio: { title: '', audioId: null } } : v === 'animation' && !b.json ? { json: MODEL } : {}) })}>
                 {(Object.keys(KIND_LABEL) as Kind[]).map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
               </Select>
               <span className="spacer" />
@@ -105,9 +114,21 @@ export function LessonEditor({ revisionId }: { revisionId: number | null }) {
                 </Field>
                 <Field label="Legenda (opcional, Markdown)"><TextArea name={`body${i}`} value={b.body} onChange={(v) => setBlock(i, { body: v })} rows={2} maxLength={500} /></Field>
               </>
+            ) : b.kind === 'audio' ? (
+              <>
+                <Field label="Título do áudio"><TextInput name={`audioTitle${i}`} value={b.audio?.title ?? ''} onChange={(v) => setBlock(i, { audio: { title: v, audioId: b.audio?.audioId ?? null } })} maxLength={200} /></Field>
+                <Field label="Gravação (opcional: MP3, M4A, OGG ou WAV, até 10 MB)" hint="Sem gravação, a voz do aparelho do aluno lê o texto abaixo."><input type="file" name={`audio${i}`} accept="audio/*" onChange={(e: { target: { files: FileList | null; value: string } }) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; setErr(null); void uploadAudio(f, b.audio?.title ?? '').then((a) => setBlock(i, { audio: { title: b.audio?.title ?? '', audioId: a.id } }), (x) => setErr(x instanceof ApiError ? x.message : 'Falha no envio do áudio.')); }} /></Field>
+                {b.audio?.audioId ? <div className="row"><audio controls preload="none" src={`/api/audio/${b.audio.audioId}`} /><Button kind="danger" onClick={() => setBlock(i, { audio: { title: b.audio!.title, audioId: null } })}>Remover gravação</Button></div> : null}
+                <Field label="Texto do áudio (transcrição)"><TextArea name={`body${i}`} value={b.body} onChange={(v) => setBlock(i, { body: v })} rows={6} maxLength={10_000} /></Field>
+              </>
+            ) : b.kind === 'animation' ? (
+              <>
+                <Field label="Descrição para quem não vê" hint="Conte em texto o que a animação mostra. Obrigatório."><TextArea name={`body${i}`} value={b.body} onChange={(v) => setBlock(i, { body: v })} rows={2} maxLength={2000} /></Field>
+                <Field label="Animação (dados em JSON)" hint="O guia do pacote explica as seis cenas. Mude os valores e veja a prévia."><TextArea name={`json${i}`} value={b.json ?? ''} onChange={(v) => setBlock(i, { json: v })} rows={14} maxLength={60_000} /></Field>
+              </>
             ) : <TextArea aria-label={`Texto do bloco ${i + 1}`} name={`body${i}`} value={b.body} onChange={(v) => setBlock(i, { body: v })} rows={6} maxLength={10_000} />}
             <div className="row"><Button onClick={() => setPreview({ ...preview, [i]: !preview[i] })}>{preview[i] ? 'Ocultar prévia' : 'Ver prévia'}</Button></div>
-            {preview[i] ? <div className="preview" data-testid={`preview${i}`}><Markdown source={b.body} /></div> : null}
+            {preview[i] ? <div className="preview" data-testid={`preview${i}`}>{b.kind === 'animation' ? (parseScene(b.json) ? <MediaPreview key={b.json} b={{ kind: b.kind, body: b.body, data: parseScene(b.json) }} /> : <p className="flag">O JSON ainda não está completo.</p>) : b.kind === 'audio' ? <MediaPreview b={{ kind: b.kind, body: b.body, data: b.audio }} /> : <Markdown source={b.body} />}</div> : null}
           </div>
         ))}
         <div className="row">

@@ -1,5 +1,5 @@
 {
- "$id": "studium:scp:1.0.0:block-audio",
+ "$id": "studium:scp:1.1.0:block-audio",
  "title": "block-audio",
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "type": "object",
@@ -32,6 +32,11 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 200
+    },
+    "transcript": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 8000
     }
    },
    "required": [

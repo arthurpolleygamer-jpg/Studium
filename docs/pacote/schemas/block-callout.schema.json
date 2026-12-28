@@ -1,5 +1,5 @@
 {
- "$id": "studium:scp:1.0.0:block-callout",
+ "$id": "studium:scp:1.1.0:block-callout",
  "title": "block-callout",
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "type": "object",

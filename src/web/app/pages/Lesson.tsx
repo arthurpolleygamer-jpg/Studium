@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { LessonContent, TrailLesson, TrailResponse, TrailSubject, TrailTopic } from '../../../shared/api';
+import type { LessonContent, LessonContentBlock, TrailLesson, TrailResponse, TrailSubject, TrailTopic } from '../../../shared/api';
 import { get } from '../../shared/http';
 import { Link } from '../../shared/router';
 import { RichText } from '../RichText';
@@ -26,7 +26,7 @@ export function LessonIntro({ lessonId }: { lessonId: number }) {
       <div className="row"><Link to="/trilha" className="icon-btn" aria-label="Fechar"><Back /></Link><span className="eyebrow muted grow" style={{ textAlign: 'center' }}>{subject.name} · {topic.name}</span><span className="icon-spacer" /></div>
       <div className="center">
         <BigStar />
-        <div><div className="eyebrow violet">Lição {n} de {topic.lessons.length}</div><h1 className="display" style={{ marginTop: 6 }}>{lesson.title}</h1></div>
+        <div><div className="eyebrow violet">{lesson.activity ? 'Atividade' : 'Lição'} {n} de {topic.lessons.length}</div><h1 className="display" style={{ marginTop: 6 }}>{lesson.title}</h1></div>
         {lesson.summary ? <p className="lead" style={{ maxWidth: 320 }}>{lesson.summary}</p> : null}
       </div>
       <div className="tiles two">
@@ -38,10 +38,17 @@ export function LessonIntro({ lessonId }: { lessonId: number }) {
       </p>
       {locked ? <Banner kind="info">Conclua as lições anteriores para liberar esta.</Banner> : null}
       <div className="grow" />
-      {locked ? null : <Link to={`/licao/${lesson.id}/questoes`} className="btn btn-primary btn-lg">{lesson.status === 'completed' ? 'Praticar de novo' : 'Iniciar lição'}</Link>}
-      {locked ? null : <Link to={`/licao/${lesson.id}/resumo`} className="btn-link btn">Ler resumo antes</Link>}
+      {locked ? null : lesson.media ? <><Link to={`/licao/${lesson.id}/resumo`} className="btn btn-primary btn-lg">{lesson.activity ? 'Ver a atividade' : 'Abrir a aula'}</Link><Link to={`/licao/${lesson.id}/questoes`} className="btn-link btn">Ir direto às questões</Link></> : <><Link to={`/licao/${lesson.id}/questoes`} className="btn btn-primary btn-lg">{lesson.status === 'completed' ? 'Praticar de novo' : lesson.activity ? 'Iniciar atividade' : 'Iniciar lição'}</Link>
+        <Link to={`/licao/${lesson.id}/resumo`} className="btn-link btn">{lesson.activity ? 'Ver instruções' : 'Ler resumo antes'}</Link></>}
     </main>
   );
+}
+
+/** Animação e áudio vêm num arquivo à parte, baixado só pela aula que os usa. Se não vier, o texto do bloco continua legível. */
+function Rich({ block }: { block: LessonContentBlock }) {
+  const [M, setM] = useState<typeof import('../../shared/ScenePlayer') | null>(null); const [failed, setFailed] = useState(false); useEffect(() => { let live = true; import('../../shared/ScenePlayer').then((m) => { if (live) setM(m); }, () => { if (live) setFailed(true); }); return () => { live = false; }; }, []);
+  if (failed) return <div className="block callout"><RichText source={block.body} /></div>; if (!M) return <Loading />;
+  return block.scene ? <M.ScenePlayer scene={block.scene} description={block.body} /> : block.audio ? <M.AudioBlock title={block.audio.title} url={block.audio.url} body={block.body} /> : null;
 }
 
 export function LessonSummary({ lessonId }: { lessonId: number }) {
@@ -57,6 +64,7 @@ export function LessonSummary({ lessonId }: { lessonId: number }) {
           {c.blocks.length === 0 ? <Banner kind="info">Esta lição ainda não tem texto de apoio. Você pode ir direto às questões.</Banner> : null}
           {c.blocks.map((b, i) => b.kind === 'image' && b.image
             ? <figure key={i} className="fig"><img src={b.image.url} alt={b.image.alt} /><figcaption className="muted small">{b.body}</figcaption></figure>
+            : b.kind === 'animation' || b.kind === 'audio' ? <Rich key={i} block={b} />
             : <div key={i} className={`block ${b.kind}`}><RichText source={b.body} /></div>)}
           <div className="grow" />
           <Link to={`/licao/${lessonId}/questoes`} className="btn btn-primary btn-lg">Iniciar lição</Link>

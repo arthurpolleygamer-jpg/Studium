@@ -1,0 +1,39 @@
+/** Esquema e conferência das animações. Vale para o editor e para o pacote; só muda como a narração é apontada (número ou arquivo). */
+import { z } from 'zod';
+import { compile, ExprError, idsOf, inferScene, type Num, type Scene } from '../../../shared/scene';
+import { DANGEROUS, type Problem } from './safety';
+
+const safe = (max: number, min = 1) => z.string().trim().min(min, 'Texto vazio.').max(max).refine((t) => !DANGEROUS.test(t), 'Contém HTML ou link ativo não permitido.');
+const id = z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,39}$/, 'Use um identificador curto, começando por letra.'); const varName = z.string().regex(/^[a-z][a-z0-9_]{0,15}$/, 'Use um nome curto em minúsculas, como "a" ou "preco".');
+const n = z.number().min(-1e9).max(1e9); const num = z.union([n, z.string().trim().min(1).max(200)]); const color = z.enum(['violet', 'mint', 'amber', 'coral', 'cyan', 'gray', 'white']); const label = safe(80);
+const look = { x: n, y: n, w: n.min(0).optional(), h: n.min(0).optional(), r: n.min(0).optional(), x2: n.optional(), y2: n.optional(), text: safe(120).optional(), size: n.min(1).max(20).optional(), color: color.optional(), opacity: n.min(0).max(1).optional(), label: label.optional() };
+const hint = safe(300).optional();
+const ask = z.discriminatedUnion('kind', [z.object({ kind: z.literal('tap'), target: id, hint }), z.object({ kind: z.literal('set'), control: varName, value: n, tolerance: n.min(0).optional(), hint }), z.object({ kind: z.literal('choice'), options: z.array(safe(200)).min(2).max(6), correct: z.number().int().min(0).max(5), hint })]);
+const pair = z.tuple([n, n]).refine(([a, b]) => a < b, 'O início precisa ser menor que o fim.');
+export const sceneSchema = <A extends z.ZodType>(audio: A) => {
+  const base = { title: safe(120), controls: z.array(z.object({ name: varName, label: safe(60), min: n, max: n, step: n.positive(), value: n })).max(6).optional(),
+    steps: z.array(z.object({ text: safe(1200), audio: audio.optional(), cue: z.enum(['next', 'reveal', 'highlight', 'success', 'none']).optional(), values: z.record(varName, n).optional(), visible: z.array(id).max(60).optional(), highlight: z.array(id).max(60).optional(), set: z.record(id, z.object(look).partial()).optional(), ask: ask.optional() })).min(1, 'A animação precisa de ao menos uma etapa.').max(40) };
+  return z.preprocess((d) => { if (!d || typeof d !== 'object' || Array.isArray(d)) return d; const s = inferScene(d as Record<string, unknown>); return s ? { ...d, scene: s } : d; }, z.discriminatedUnion('scene', [
+    z.object({ ...base, scene: z.literal('canvas'), elements: z.array(z.object({ id, shape: z.enum(['circle', 'rect', 'line', 'arrow', 'text']), ...look })).min(1).max(60) }),
+    z.object({ ...base, scene: z.literal('graph'), x: pair, y: pair, curves: z.array(z.object({ id, expression: z.string().trim().min(1).max(200), label: label.optional(), color: color.optional() })).min(1).max(6), points: z.array(z.object({ id, x: num, y: num, label: label.optional(), color: color.optional() })).max(20).optional() }),
+    z.object({ ...base, scene: z.literal('grid'), total: z.number().int().min(1).max(200), columns: z.number().int().min(1).max(20), filled: num }),
+    z.object({ ...base, scene: z.literal('number_line'), min: n, max: n, tick: n.positive(), points: z.array(z.object({ id, at: num, label: label.optional(), color: color.optional() })).max(20), jumps: z.array(z.object({ id, from: num, to: num, label: label.optional(), color: color.optional() })).max(20).optional() }),
+    z.object({ ...base, scene: z.literal('bars'), items: z.array(z.object({ id, label: safe(40), value: num, color: color.optional() })).min(1).max(12), unit: z.string().max(12).optional(), max: n.positive().optional() }),
+    z.object({ ...base, scene: z.literal('sequence'), layout: z.enum(['line', 'cycle']).default('line'), items: z.array(z.object({ id, title: safe(60), text: safe(400).optional() })).min(2).max(12) }),
+  ], { error: 'Não dá para saber qual animação usar: informe "scene" (canvas, graph, grid, number_line, bars ou sequence).' }));
+};
+/** O que o esquema não vê: referências entre partes, contas que não fecham, desafio impossível. */
+export function sceneProblems(s: Scene<unknown>): Problem[] {
+  const out: Problem[] = []; const add = (field: string, message: string) => out.push({ field, message }); const ids = idsOf(s); const all = new Set(ids); if (all.size !== ids.length) add('ids', 'Há dois elementos com o mesmo identificador.');
+  const controls = s.controls ?? []; const names = controls.map((c) => c.name); if (new Set(names).size !== names.length) add('controls', 'Há dois controles com o mesmo nome.'); if (names.some((x) => ['e', 'pi', ...(s.scene === 'graph' ? ['x'] : [])].includes(x))) add('controls', 'Os nomes "x", "e" e "pi" são reservados.');
+  for (const c of controls) if (!(c.min < c.max) || c.value < c.min || c.value > c.max || (c.max - c.min) / c.step > 1000) add('controls', `Controle "${c.label}": confira mínimo, máximo, passo e valor inicial.`);
+  const expr = (e: Num, field: string, extra: string[] = []) => { try { compile(e, [...names, ...extra]); } catch (x) { add(field, x instanceof ExprError ? x.message : 'Expressão inválida.'); } };
+  if (s.scene === 'graph') { for (const c of s.curves) expr(c.expression, 'curves', ['x']); for (const p of s.points ?? []) { expr(p.x, 'points'); expr(p.y, 'points'); } } else if (s.scene === 'grid') expr(s.filled, 'filled'); else if (s.scene === 'bars') { for (const i of s.items) expr(i.value, 'items'); }
+  else if (s.scene === 'number_line') { if (!(s.min < s.max) || (s.max - s.min) / s.tick > 60) add('tick', 'Reta numérica: confira mínimo, máximo e intervalo (até 60 marcas).'); for (const p of s.points) expr(p.at, 'points'); for (const j of s.jumps ?? []) { expr(j.from, 'jumps'); expr(j.to, 'jumps'); } }
+  else if (s.scene === 'canvas') for (const e of s.elements) { const miss = e.shape === 'text' && !e.text ? 'text' : e.shape === 'circle' && !e.r ? 'r' : e.shape === 'rect' && (!e.w || !e.h) ? 'w e h' : (e.shape === 'line' || e.shape === 'arrow') && (e.x2 === undefined || e.y2 === undefined) ? 'x2 e y2' : null; if (miss) add('elements', `Elemento "${e.id}" (${e.shape}): falta ${miss}.`); if (e.x < 0 || e.x > 100 || e.y < 0 || e.y > 60) add('elements', `Elemento "${e.id}" está fora do palco (100 × 60).`); }
+  s.steps.forEach((st, k) => { const at = `steps.${k}`; const seen = (l: string[] | undefined, what: string) => { for (const x of l ?? []) if (!all.has(x)) add(at, `Etapa ${k + 1}: "${x}" (${what}) não existe na cena.`); }; seen(st.visible, 'visible'); seen(st.highlight, 'highlight'); if (st.set) { if (s.scene !== 'canvas') add(at, `Etapa ${k + 1}: "set" só vale no palco livre (canvas).`); else seen(Object.keys(st.set), 'set'); }
+    for (const [v, x] of Object.entries(st.values ?? {})) { const c = controls.find((y) => y.name === v); if (!c) add(at, `Etapa ${k + 1}: o controle "${v}" não existe.`); else if (x < c.min || x > c.max) add(at, `Etapa ${k + 1}: ${v} = ${x} está fora dos limites do controle.`); }
+    const a = st.ask; if (a?.kind === 'tap') { seen([a.target], 'ask'); if (st.visible && !st.visible.includes(a.target)) add(at, `Etapa ${k + 1}: o elemento a tocar está escondido.`); } if (a?.kind === 'choice' && a.correct >= a.options.length) add(at, `Etapa ${k + 1}: a resposta aponta uma opção que não existe.`);
+    if (a?.kind === 'set') { const c = controls.find((y) => y.name === a.control); if (!c) add(at, `Etapa ${k + 1}: o controle "${a.control}" não existe.`); else { const near = Math.min(c.max, Math.max(c.min, c.min + Math.round((a.value - c.min) / c.step) * c.step)); if (Math.abs(near - a.value) > (a.tolerance ?? 0) + 1e-9) add(at, `Etapa ${k + 1}: o controle não consegue chegar em ${a.value} com esse passo.`); } } });
+  return out;
+}

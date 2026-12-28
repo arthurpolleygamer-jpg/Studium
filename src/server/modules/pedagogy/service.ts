@@ -29,7 +29,7 @@ export function getMastery(db: Db, userId: number, goalId: number, today: string
   for (const r of db
     .prepare(
       `SELECT topic_id, question_id, is_correct, difficulty, confidence, local_date, answered_at, option_count
-         FROM answer_events WHERE user_id = ? ORDER BY answered_at, id`,
+         FROM answer_events WHERE user_id = ? AND format <> 'open_text' /* autoavaliação não é evidência de domínio */ ORDER BY answered_at, id`,
     )
     .all(userId) as {
     topic_id: number; question_id: number; is_correct: number; difficulty: Difficulty;
