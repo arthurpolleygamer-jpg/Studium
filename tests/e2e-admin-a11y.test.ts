@@ -76,7 +76,7 @@ describe('painel: acessibilidade e celular (E2E)', { timeout: 280_000 }, () => {
     if (skip) return t.skip('Playwright/Chromium indisponível');
     const p = await as('admin', 390, 844); assert.equal(await p.locator('nav').isVisible(), false); await shot(p, 'celular-menu-fechado', false);
     await p.click('button:has-text("Menu")'); assert.equal(await p.getAttribute('.menu-btn', 'aria-expanded'), 'true'); await shot(p, 'celular-menu-aberto', false); assert.deepEqual(await axe(p), []);
-    await p.click('nav >> text="Equipe"'); await p.waitForSelector('h1:has-text("Equipe")'); assert.equal(await p.locator('nav').isVisible(), false); assert.equal(await p.title(), 'Equipe · STUDIUM Painel'); assert.equal(await p.evaluate('document.activeElement.id'), 'conteudo');
+    await p.click('nav >> text="Equipe"'); await p.waitForSelector('h1:has-text("Equipe")'); await p.waitForSelector('nav', { state: 'hidden' }); /* fecha logo depois de a tela trocar */ assert.equal(await p.title(), 'Equipe · STUDIUM Painel'); assert.equal(await p.evaluate('document.activeElement.id'), 'conteudo');
     await p.goto(`${s.baseUrl}/admin/questoes/${ids['q']}/editar`); await settle(p); assert.equal(await p.getAttribute('.navlink.on', 'href'), '/admin/revisoes', 'editor pertence a Revisões'); await p.goto(`${s.baseUrl}/admin/auditoria`); await settle(p); assert.equal(await p.locator('[data-label="Ação"]:has-text(".")').count(), 0, 'nenhum código interno cru'); await p.context().close();
     const d = await as('admin'); assert.equal(await d.locator('.menu-btn').isVisible(), false, 'sem botão Menu no computador'); await d.context().close();
   });

@@ -5,6 +5,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { serveStatic } from '../src/server/http/static';
 import { startServer, tempDir, type TestServer } from './helpers';
 
 describe('entrega do front-end (cache, compressão, app instalável)', () => {
@@ -23,6 +24,15 @@ describe('entrega do front-end (cache, compressão, app instalável)', () => {
     for (const f of ['/', '/hoje', '/app.js', '/app.css', '/sw.js', '/manifest.webmanifest']) { const r = await raw(f); assert.equal(r.status, 200, f); assert.equal(r.h['cache-control'], 'no-cache', f); const again = await raw(f, { 'if-none-match': String(r.h.etag) }); assert.equal(again.status, 304, f); assert.equal(again.body.length, 0); }
     const chunk = fs.readdirSync(path.join(out, 'chunks')).find((f) => /^App-.*\.js$/.test(f))!; assert.match(String((await raw(`/chunks/${chunk}`)).h['cache-control']), /immutable/);
     const old = String((await raw('/app.css')).h.etag); fs.appendFileSync(path.join(out, 'app.css'), '\n/* v2 */'); const r = await raw('/app.css', { 'if-none-match': old }); assert.equal(r.status, 200); assert.match(r.body.toString(), /v2/);
+  });
+  it('arquivo que cresce durante o envio não estraga a resposta seguinte na mesma conexão; vazio e apagado também não derrubam o servidor', async () => {
+    const dir = tempDir(); fs.writeFileSync(path.join(dir, 'index.html'), 'x'); const f = path.join(dir, 'a.css'); let during = () => {};
+    const srv = http.createServer((q, r) => { serveStatic(dir, q.url!, r, q.headers); during(); }); await new Promise<void>((ok) => srv.listen(0, '127.0.0.1', ok)); const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });
+    const get = () => new Promise<string>((ok, no) => { http.get({ host: '127.0.0.1', port: (srv.address() as { port: number }).port, path: '/a.css', agent }, (r) => { let t = ''; r.on('data', (c) => { t += c; }); r.on('end', () => ok(t)); r.on('error', no); }).on('error', no); });
+    try {
+      for (let i = 0; i < 20; i++) { fs.writeFileSync(f, 'abc'); during = () => fs.appendFileSync(f, 'EXCEDENTE'); assert.equal(await get(), 'abc'); during = () => {}; assert.equal(await get(), 'abcEXCEDENTE'); } // o arquivo cresce depois de o tamanho ser anunciado
+      fs.writeFileSync(f, ''); assert.equal(await get(), ''); fs.writeFileSync(f, 'abc'); during = () => fs.rmSync(f); await assert.rejects(get()); during = () => {}; fs.writeFileSync(f, 'abc'); assert.equal(await get(), 'abc');
+    } finally { agent.destroy(); srv.closeAllConnections(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); }
   });
   it('manifesto e ícones válidos; o service worker só lista arquivos que existem e recebeu versão', async () => {
     const m = JSON.parse((await raw('/manifest.webmanifest')).body.toString()); assert.equal(m.display, 'standalone'); assert.ok(m.icons.some((i: any) => i.purpose === 'maskable'));

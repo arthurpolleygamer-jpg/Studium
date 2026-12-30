@@ -662,3 +662,8 @@ Corrigido no caminho: `PdfPages` acusava erro ao sair da tela com a página carr
 Verificação: 707 testes gerais, 99 no navegador, varredura 8/8, 15 sabotagens (três escaparam, ganharam teste e passaram a ser percebidas), banco da versão anterior com pacote já importado atualizado sem perda.
 Limites: editor de animação é texto JSON com prévia; exportação em CSV não leva o gabarito dos novos tipos; vídeo só por link; voz depende do aparelho e não foi ouvida em aparelho real; áudio aumenta o banco e os backups.
 Dívidas: exportar pacote a partir do STUDIUM; questão com 2 ou 3 alternativas (decisão do dono).
+
+## 29/12/2026: falhas intermitentes que o GitHub revelou
+
+- **Defeito no servidor:** arquivo do site que crescia durante o envio mandava bytes além do `Content-Length` e corrompia a resposta seguinte da conexão. Agora só sai o tamanho anunciado, e arquivo que some no meio encerra a conexão em vez de derrubar o servidor.
+- **Teste apressado:** no painel pelo celular, o teste olhava o menu antes de ele fechar. Agora espera.
