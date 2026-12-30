@@ -59,6 +59,8 @@ function send(res: ServerResponse, file: string, root: string, headers: Incoming
   const common = { 'Cache-Control': cache, ETag: etag, Vary: 'Accept-Encoding' };
   if (headers['if-none-match'] === etag) { res.writeHead(304, common).end(); return true; }
   res.writeHead(200, { ...common, 'Content-Type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'Content-Length': st.size, ...(gz ? { 'Content-Encoding': 'gzip' } : {}) });
-  fs.createReadStream(served).pipe(res);
+  if (st.size === 0) { res.end(); return true; }
+  // Só os bytes anunciados: se o arquivo crescer durante o envio, o excedente estragaria a resposta seguinte na mesma conexão.
+  fs.createReadStream(served, { end: st.size - 1 }).on('error', () => res.destroy()).pipe(res);
   return true;
 }
