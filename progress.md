@@ -674,3 +674,15 @@ Entregue: `docs/auditoria.md` com estado de cada frente (verificado × documenta
 Verificação executada: `npm ci`, `npm run typecheck`, `npx playwright install chromium`, `npm run build:web` ok; `npm test` com 815 aprovados, 0 falhas, `skipped 0` (≈ 498 s). `npm run package:check` sem argumento só mostra o uso.
 Não feito: nenhum código, esquema, migração ou dependência alterado; telas não conferidas à mão; Safari/iOS não verificável no ambiente.
 Histórico: o checkout era raso; após `git fetch --unshallow origin main` os três commits rotulados estão na `main` (`8c15c22` → `835b54f` → `3413634`, linear; hashes completos em `docs/auditoria.md` §2). Quarto marco não identificado por nome; nenhuma tag, commit substituto ou alteração de histórico foi feito.
+
+## 30/12/2026: testes de preservação do progresso ao atualizar pacotes (Issue #9)
+
+Entregue: `tests/packages-progress.test.ts` (6 testes de integração, só testes, nenhuma mudança de produção). Cenários: atualizar questão e aula já respondidas; tentativas, respostas, XP, calendário de revisão e progresso da lição idênticos antes e depois; ids de aula, questão e item do pacote estáveis; resposta antiga mantém a versão respondida e a nova usa a atual; reenvio do mesmo conteúdo, mesmo arquivo (409) e atualizações em sequência sem duplicar; proposta não publicada ou descartada não mexe no histórico.
+Resultado: nenhum defeito de produção encontrado, então nenhuma Issue de correção foi aberta. Verificação: typecheck ok; `npm test` com 821 testes, 0 falhas, 0 pulados.
+Limite: não cobre exclusão de conteúdo que saiu do pacote com histórico (já há teste de que continua no ar) nem rollback, que ainda não existe.
+
+## 30/12/2026: prévia de pacote mostra o que mudou (diff legível)
+
+Entregue: cada item da prévia de atualização de pacote traz `changes`, calculado no servidor (`diffDraft` em `plan.ts`), só leitura e sem IA. Lista os campos e blocos que mudaram entre o que está no STUDIUM e o pacote (título, descrição, XP, texto de cada bloco, enunciado, explicação, alternativas, dificuldade, fonte, ano, gabarito, formato de resposta, duração da prova). Só vai o nome do campo, nunca o valor: gabarito e respostas aparecem apenas como "mudou". Item novo não tem comparação (`null`); a tela mostra "O que mudou" nos itens com comparação, ou "Nenhuma diferença nos campos comparados" quando a lista vem vazia. Importação seletiva, banco, schema e formato do pacote não mudaram.
+Verificação: `npm run typecheck`, `npm run build:web` e `npm test` (816 testes, 0 falhas, 0 pulados), com teste novo em `tests/packages-api.test.ts` (novo, igual e atualizado, sem vazar valores, sem criar nada).
+Limites: imagem, áudio, animação e questões ligadas (ids no STUDIUM, identificadores no pacote) não entram no diff; a tela nova não foi conferida no navegador nem em largura de celular. `docs/auditoria.md` (citado na Issue) não existe no repositório, então o plano da §5 não pôde ser lido.
