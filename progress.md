@@ -667,3 +667,9 @@ Dívidas: exportar pacote a partir do STUDIUM; questão com 2 ou 3 alternativas 
 
 - **Defeito no servidor:** arquivo do site que crescia durante o envio mandava bytes além do `Content-Length` e corrompia a resposta seguinte da conexão. Agora só sai o tamanho anunciado, e arquivo que some no meio encerra a conexão em vez de derrubar o servidor.
 - **Teste apressado:** no painel pelo celular, o teste olhava o menu antes de ele fechar. Agora espera.
+
+## 30/12/2026: prévia de pacote mostra o que mudou (diff legível)
+
+Entregue: cada item da prévia de atualização de pacote traz `changes`, calculado no servidor (`diffDraft` em `plan.ts`), só leitura e sem IA. Lista os campos e blocos que mudaram entre o que está no STUDIUM e o pacote (título, descrição, XP, texto de cada bloco, enunciado, explicação, alternativas, dificuldade, fonte, ano, gabarito, formato de resposta, duração da prova). Só vai o nome do campo, nunca o valor: gabarito e respostas aparecem apenas como "mudou". Item novo não tem comparação (`null`); a tela mostra "O que mudou" nos itens com comparação, ou "Nenhuma diferença nos campos comparados" quando a lista vem vazia. Importação seletiva, banco, schema e formato do pacote não mudaram.
+Verificação: `npm run typecheck`, `npm run build:web` e `npm test` (816 testes, 0 falhas, 0 pulados), com teste novo em `tests/packages-api.test.ts` (novo, igual e atualizado, sem vazar valores, sem criar nada).
+Limites: imagem, áudio, animação e questões ligadas (ids no STUDIUM, identificadores no pacote) não entram no diff; a tela nova não foi conferida no navegador nem em largura de celular. `docs/auditoria.md` (citado na Issue) não existe no repositório, então o plano da §5 não pôde ser lido.

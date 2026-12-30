@@ -26,7 +26,7 @@ export interface TopicRef { ref: string; name: string; topicId: number | null; t
 export interface PlanItem {
   contentId: string; type: PackItem['type']; title: string; file: string; version: string; previousVersion: string | null; state: State; reason: string; valid: boolean;
   entityId: number | null; revisionId: number | null; revisionStatus: string | null; lessonContentId: string | null; /** a aula desta questão já existe no STUDIUM ou tem rascunho aberto */ lessonKnown: boolean; /** o que precisa entrar junto: identificadores deste pacote que ainda não existem aqui */ needs: string[];
-  topicRef: string | null; topicId: number | null; draft: LessonDraft | QuestionDraft | ExamDraft | null; /** o que falta para poder ir à revisão; não impede importar */ pending: string[]; /** como está hoje no STUDIUM, quando muda */ current: unknown; hash: string;
+  topicRef: string | null; topicId: number | null; draft: LessonDraft | QuestionDraft | ExamDraft | null; /** o que falta para poder ir à revisão; não impede importar */ pending: string[]; /** como está hoje no STUDIUM, quando muda */ current: unknown; /** o que mudou entre o que está aqui e o pacote, só por nome do campo/bloco, nunca o valor (gabarito e respostas não aparecem); null quando não há com o que comparar */ changes: string[] | null; hash: string;
 }
 export interface Plan { items: PlanItem[]; topics: TopicRef[]; /** conteúdos que este pacote já trouxe antes e não vieram agora: nada acontece com eles */ absent: { contentId: string; title: string; entityId: number | null }[]; blockers: string[]; warnings: string[]; lastVersion: string | null }
 
@@ -63,7 +63,7 @@ export function buildPlan(db: Db, packageRef: number | null, c: CheckedPackage):
   const liveTopic = db.prepare('SELECT topic_id t FROM lessons WHERE id = ?');
   const open = db.prepare("SELECT id, status FROM cms_revisions WHERE entity_type = ? AND entity_id = ? AND status IN ('draft', 'in_review', 'approved')"); const alive = (s: Stored | undefined) => s !== undefined && (s.entity_id !== null || ['draft', 'in_review', 'approved'].includes(s.status ?? ''));
   const items = c.items.map((i): PlanItem => {
-    const s = stored.get(i.contentId); const home = i.type === 'question' ? homes.get(i.contentId) ?? null : null; const base: PlanItem = { contentId: i.contentId, type: i.type, title: i.title, file: i.file, version: i.version, previousVersion: s?.content_version ?? null, state: 'invalid', reason: '', valid: i.valid, entityId: s?.entity_id ?? null, revisionId: s?.revision_id ?? null, revisionStatus: s?.status ?? null, lessonContentId: home, lessonKnown: home !== null && stored.get(home)?.entity_type === 'lesson' && alive(stored.get(home)), needs: [], topicRef: null, topicId: null, draft: null, pending: [], current: null, hash: i.hash };
+    const s = stored.get(i.contentId); const home = i.type === 'question' ? homes.get(i.contentId) ?? null : null; const base: PlanItem = { contentId: i.contentId, type: i.type, title: i.title, file: i.file, version: i.version, previousVersion: s?.content_version ?? null, state: 'invalid', reason: '', valid: i.valid, entityId: s?.entity_id ?? null, revisionId: s?.revision_id ?? null, revisionStatus: s?.status ?? null, lessonContentId: home, lessonKnown: home !== null && stored.get(home)?.entity_type === 'lesson' && alive(stored.get(home)), needs: [], topicRef: null, topicId: null, draft: null, pending: [], current: null, changes: null, hash: i.hash };
     if (!i.valid) return { ...base, reason: 'Tem erro: corrija no arquivo e envie o pacote de novo.' };
     if (i.type === 'learning_path') return { ...base, state: 'path', reason: 'Aplique no quadro Trilhas, depois que as aulas estiverem publicadas.' };
     if (s && s.entity_type !== ENTITY[i.type]) return { ...base, reason: 'Este identificador já foi usado por outro tipo de conteúdo deste pacote.' };
@@ -88,6 +88,7 @@ export function buildPlan(db: Db, packageRef: number | null, c: CheckedPackage):
     if (cmp === 0) return { ...base, state: 'same_version', reason: 'O conteúdo mudou, mas a versão é a mesma. Confira se é a mudança esperada.' };
     return busy ? { ...base, state: 'draft', reason: 'O rascunho anterior ainda não foi mexido: será trocado por esta versão.' } : { ...base, state: 'update', reason: 'Será proposta uma nova versão. Quem já estudou mantém o histórico.' };
   });
+  for (const i of items) if (i.current !== null && i.draft !== null) i.changes = diffDraft(i.type, i.current as Record<string, unknown>, i.draft as unknown as Record<string, unknown>);
   const by = new Map(items.map((i) => [i.contentId, i])); // questão citada que não existe em lugar nenhum
   const warnings: string[] = []; for (const i of c.items) if (i.type === 'lesson' && i.valid) for (const b of (i.data as LessonItem).blocks) if (b.type === 'question_reference') { const q = (b.data as { question_id: string }).question_id; const target = present.get(q); if (target ? target.type !== 'question' : !stored.has(q)) { const p = by.get(i.contentId)!; p.state = 'invalid'; p.valid = false; p.reason = `A aula cita a questão "${q}", que não está no pacote nem foi importada antes.`; } }
   for (const i of items) if (i.lessonContentId !== null && !by.has(i.lessonContentId) && !i.lessonKnown) { i.state = 'invalid'; i.valid = false; i.reason = `A questão pertence à aula "${i.lessonContentId}", que não está no pacote nem foi importada antes.`; }
@@ -100,6 +101,21 @@ export function buildPlan(db: Db, packageRef: number | null, c: CheckedPackage):
   const last = packageRef === null ? null : (db.prepare("SELECT package_version v FROM package_imports WHERE package_ref = ? AND status = 'imported' ORDER BY id DESC").all(packageRef) as { v: string }[]).map((x) => x.v).sort(compareVersions).pop() ?? null;
   if (last && compareVersions(c.manifest!.package_version, last) < 0) warnings.push(`Este pacote (${c.manifest!.package_version}) é mais antigo que o último importado (${last}).`);
   return { items, topics: [...topics.values()], warnings, lastVersion: last, blockers: dependencies(db, c), absent: [...stored.values()].filter((s) => !present.has(s.content_id) && alive(s)).map((s) => { const d = JSON.parse(s.data) as { title?: string; prompt?: string }; return { contentId: s.content_id, title: (d.title ?? d.prompt ?? '').slice(0, 80), entityId: s.entity_id }; }) };
+}
+/**
+ * O que mudou entre o conteúdo de hoje e o rascunho do pacote, só pelo nome. Determinístico, só lê, sem IA.
+ * Gabarito, alternativas e resposta aparecem como "mudou", nunca com o valor. Só compara o que tem a mesma forma dos dois lados:
+ * imagem, áudio, animação e questões ligadas (que aqui são números e no pacote, identificadores) ficam de fora.
+ */
+export function diffDraft(type: PackItem['type'], cur: Record<string, unknown>, next: Record<string, unknown>): string[] {
+  const out: string[] = []; const differ = (k: string) => !same(cur[k], next[k]); const mark = (k: string, label: string) => { if (differ(k)) out.push(label); };
+  if (type === 'question') { for (const [k, l] of [['prompt', 'Enunciado'], ['explanation', 'Explicação'], ['options', 'Alternativas (mudou o texto)'], ['difficulty', 'Dificuldade'], ['source', 'Fonte'], ['year', 'Ano']] as const) mark(k, l); const a = cur['correct'] ?? null; const b = next['correct'] ?? null; if (!same(a, b) && !(a === -1 && b === null)) out.push('Gabarito (mudou)'); mark('interaction', 'Resposta (formato ou conteúdo mudou)'); return out; }
+  if (type === 'assessment') { for (const [k, l] of [['title', 'Título'], ['description', 'Descrição'], ['durationMinutes', 'Duração']] as const) mark(k, l); return out; }
+  for (const [k, l] of [['title', 'Título'], ['summary', 'Descrição'], ['xpReward', 'XP']] as const) mark(k, l);
+  const a = (cur['blocks'] ?? []) as { kind: string; body: string }[]; const b = (next['blocks'] ?? []) as { kind: string; body: string }[]; const NAME: Record<string, string> = { text: 'texto', example: 'exemplo', callout: 'destaque', image: 'imagem', audio: 'áudio', animation: 'animação' };
+  if (a.length !== b.length) out.push(`Blocos: ${a.length} → ${b.length}`);
+  for (let k = 0; k < Math.min(a.length, b.length); k++) { if (a[k]!.kind !== b[k]!.kind) out.push(`Bloco ${k + 1}: tipo mudou (${NAME[a[k]!.kind] ?? a[k]!.kind} → ${NAME[b[k]!.kind] ?? b[k]!.kind})`); else if (a[k]!.body !== b[k]!.body) out.push(`Bloco ${k + 1} (${NAME[b[k]!.kind] ?? b[k]!.kind}): texto mudou`); }
+  return out;
 }
 /** Roda as regras de publicação do CMS sobre o rascunho, com o que ainda não existe (aula, imagem, banco) preenchido só para a conta. */
 function pendencies(i: PackItem, d: LessonDraft | QuestionDraft | ExamDraft): string[] {
