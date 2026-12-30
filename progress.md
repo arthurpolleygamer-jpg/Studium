@@ -667,3 +667,10 @@ Dívidas: exportar pacote a partir do STUDIUM; questão com 2 ou 3 alternativas 
 
 - **Defeito no servidor:** arquivo do site que crescia durante o envio mandava bytes além do `Content-Length` e corrompia a resposta seguinte da conexão. Agora só sai o tamanho anunciado, e arquivo que some no meio encerra a conexão em vez de derrubar o servidor.
 - **Teste apressado:** no painel pelo celular, o teste olhava o menu antes de ele fechar. Agora espera.
+
+## 30/12/2026: auditoria e plano priorizado (Issue #5, entrega só de documentação)
+
+Entregue: `docs/auditoria.md` com estado de cada frente (verificado × documentado × sem evidência × bloqueio), plano em 12 PRs pequenos e o próximo passo (testes de preservação de progresso na atualização de pacotes).
+Verificação executada: `npm ci`, `npm run typecheck`, `npx playwright install chromium`, `npm run build:web` ok; `npm test` com 815 aprovados, 0 falhas, `skipped 0` (≈ 493 s). `npm run package:check` sem argumento só mostra o uso.
+Não feito: nenhum código, esquema, migração ou dependência alterado; telas não conferidas à mão; Safari/iOS não verificável no ambiente.
+Bloqueio: marco-zero e as três versões históricas não estão no checkout (1 commit, sem tags). Nada foi criado nem afirmado sobre a preservação; `docs/auditoria.md` §2 lista a evidência necessária. Migrações estruturais ficam condicionadas a ela.
