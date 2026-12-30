@@ -1,6 +1,6 @@
 # Auditoria do estado atual e plano priorizado (Issue #5)
 
-Data: 30/12/2026. Ramo: `claude/issue-5-20261230-0414`. Entrega **somente de documentação**: nenhum código, esquema, migração, dependência, workflow ou configuração de segurança foi alterado.
+Data: 30/12/2026. Ramo: `claude/issue-5-20261230-0425`. Entrega **somente de documentação**: nenhum código, esquema, migração, dependência, workflow ou configuração de segurança foi alterado.
 
 ## Como ler
 
@@ -13,14 +13,14 @@ Cada afirmação traz uma etiqueta:
 
 Limite desta auditoria: o repositório tem cerca de 17,8 mil linhas em `src/` (só `.ts`/`.tsx`), 815 testes e um `progress.md` de 669 linhas. Li por amostragem dirigida (pacotes, XP, domínio, pontos de entrada) e executei as verificações do repositório. **Não percorri todas as telas no navegador** nem li todos os módulos; onde digo "implementada" sem [V] de comportamento, é porque o código existe e a suíte passa, não porque eu validei o fluxo à mão.
 
-## 1. Verificações executadas (ambiente: runner Linux, Node do runner, `npm ci` com rede)
+## 1. Verificações executadas (ambiente: runner Linux, `npm ci` com rede; ver nota abaixo sobre a reexecução)
 
 | Comando | Resultado |
 |---|---|
 | `npm ci` | [V] concluiu; `found 0 vulnerabilities` |
 | `npm run typecheck` | [V] sem erros (servidor e web) |
 | `npx playwright install chromium` | [V] sem erro; Chromium já presente em `~/.cache/ms-playwright` |
-| `npm test` | [V] **815 testes, 815 aprovados, 0 falhas, `skipped 0`** (≈ 493 s). Inclui os `e2e-*` em Chromium, portanto não foram pulados |
+| `npm test` | [V] **815 testes, 815 aprovados, 0 falhas, `skipped 0`** (≈ 498 s, reexecutado nesta sessão após o fetch completo). Inclui os `e2e-*` em Chromium, portanto não foram pulados |
 | `npm run build:web` | [V] concluiu; saída em `dist/web` |
 | `npm run package:check` (sem argumento) | [V] só imprime o uso (`check <arquivo.studium>`); **não** valida nada sozinho. Não rodei `check` sobre um `.studium` real nesta entrega |
 
@@ -32,20 +32,28 @@ Divergência de documentação [V]: `progress.md` registra "707 testes" no marco
 
 A Issue exige preservar "o marco-zero e as três versões históricas".
 
-- [V] O checkout tem **1 commit** (`git log --all` = 1; merge do PR #6), **nenhuma tag** (`git tag` vazio) e só os ramos `main` e o ramo de trabalho.
-- [V] Não há arquivo, pasta ou documento no checkout que identifique o marco-zero nem as três versões (busca por "marco-zero", "versão histórica" e similares em `architecture.md`/`progress.md` sem resultado útil).
-- [D] `progress.md` cita "o zip de 22/12" e uma perda de trabalho em 23/12. Isso sugere que houve versões anteriores fora do Git, mas o texto não as nomeia nem aponta onde estão.
+**Correção de uma versão anterior deste documento.** Uma primeira redação afirmou que esses artefatos não estavam no repositório. Estava errada: o checkout do runner era raso (`git rev-parse --is-shallow-repository` = `true`, 1 commit). Executei `git fetch --unshallow origin main` e `git fetch --tags origin`; depois disso o repositório deixou de ser raso e `git log --all` mostra 13 commits (11 na `main`).
 
-**Conclusão: não é possível verificar a preservação.** Não crio tags, hashes ou arquivos que simulem essa preservação, e não reescrevo histórico.
+**Evidência [V]** (`git log --format='%H %p %ad %s' main`, `git show --stat`, `git diff --stat`):
 
-Para verificar, preciso de pelo menos um destes, fornecido pelo dono:
+| Ordem | Commit (completo) | Pais | Data | Mensagem | Alcance |
+|---|---|---|---|---|---|
+| 1 | `8c15c2214f63946ec12a94e9c55041f29e115ca7` | nenhum (raiz) | 27/12/2026 23:31:53 -0400 | Versão de 26/12/2026: motor de reconhecimento de materiais | 384 arquivos, +32110 |
+| 2 | `835b54f4db23746ef09fccf24eabe3eb78008cdc` | `8c15c22` | idem | Versão de 27/12/2026: pacotes educacionais (formato 1.0) | 72 arquivos, +4617/-34 |
+| 3 | `3413634e1be8702feb9e52c8badc4a3996ac12ea` | `835b54f` | idem | Marco zero: aulas interativas e pacotes completos (formato 1.1) | 114 arquivos, +4872/-363 |
 
-1. Os identificadores (hash de commit, tag ou nome de ramo) de cada uma das quatro referências (marco-zero + três versões), **ou** os arquivos/zips originais com data e origem (por exemplo o zip de 22/12).
-2. Soma de verificação (SHA-256) de cada arquivo recebido, para comprovar que não mudou.
-3. Onde ficam guardados (repositório, release, armazenamento externo) e quem tem acesso.
-4. Se forem do próprio Git: confirmação de que o histórico completo foi enviado a este repositório (hoje há só 1 commit, possivelmente por *squash* ou clone raso; não sei qual).
+Relação: histórico **linear**, `8c15c22` → `835b54f` → `3413634`. Todo o resto da `main` descende do marco-zero: `5cd3e33` (testes automáticos e regras de trabalho, 28/12) e `2fe7d41` (automação do Claude) saem dele; seguem os merges dos PRs #3, #2, #4 e #6, até `01d05b7` (ponta da `main` hoje). Os três commits têm o **mesmo horário de commit** (27/12 23:31:53), o que indica importação consolidada, não a data em que cada versão foi escrita; a ordem confiável é a dos pais, e a data de cada versão está só no texto da mensagem.
 
-**Bloqueio [B]:** qualquer migração estrutural (ver §6) fica **condicionada** a essa evidência, como a Issue pede ("antes de migrações estruturais, documentar como as três versões são preservadas").
+Estado do repositório [V]: nenhuma tag (`git tag` e `git ls-remote --tags origin` vazios). Ramos remotos: `main`, `config/ci-e-regras`, `config/claude-com-assinatura`, `correcao/falhas-intermitentes`, `correcao/fila-do-claude`, `setup/chatgpt-claude-bridge` e o ramo de trabalho desta Issue. Nada foi criado, movido ou reescrito aqui: sem tags, sem commits substitutos, sem alteração de histórico.
+
+**O que ainda não está estabelecido:**
+
+- A Issue fala em quatro referências (marco-zero + três versões). Só **três** commits têm rótulo no texto (duas "Versão de…" e o "Marco zero"). **Não identifiquei um quarto marco por nome** e não vou escolher um por palpite. Candidatos sem rótulo: `5cd3e33` (primeiro commit após o marco-zero) ou `01d05b7` (ponta atual). A confirmação é do dono; enquanto isso, o registro acima é o que o Git comprova.
+- [D] `progress.md` cita "o zip de 22/12" e a perda de trabalho de 23/12. Esses zips não estão no repositório e nada aqui prova que correspondem a algum dos commits acima.
+- Preservação: enquanto `main` mantiver esses três commits alcançáveis, eles estão preservados no Git. Isso depende de a `main` não ser reescrita (force-push) e não é protegido por tag; proteger com tags ou ramos é decisão do dono e não foi feito (fora do escopo permitido desta entrega).
+- Conteúdo de cada versão: não rodei o código de cada commit; apenas li estatísticas e arquivos alterados. Portanto não afirmo que cada versão histórica ainda executa.
+
+**Para migrações estruturais** (§5, PR 12): a condição passa a ser "o histórico acima permanece intacto e há um plano de recuperação por migração nova (nunca editar migração entregue)", não mais "histórico ausente". Cada migração estrutural deve citar este §2 e não tocar arquivos dos commits listados.
 
 ## 3. Classificação por frente
 
@@ -136,7 +144,7 @@ Estado: **parcial; sem medição**.
 
 ## 4. Riscos e dependências transversais
 
-1. **Histórico ausente** (§2) bloqueia migrações estruturais.
+1. **Histórico**: presente no Git (§2), mas sem tags e com quarto marco não identificado por nome; migrações estruturais devem seguir a condição do §2.
 2. **Decisões externas** (do dono): questão com 2 ou 3 alternativas; texto da nota pública de conteúdo com IA; quem revisa cada matéria; divisão free × pago provisória. Não decido por conta própria.
 3. **Conteúdo factual**: sem especialista revisor, nenhum conteúdo novo pode ser dado como validado.
 4. **Safari/iOS** sem ambiente de teste.
@@ -160,7 +168,7 @@ Critério: impacto, risco, dependências. Nenhum PR abaixo faz merge automático
 | 9 | Relatório de domínio do aluno com "amostra insuficiente" explícita | PR 7 | a confirmar |
 | 10 | Desempenho: baseline medido (tamanho do bundle, tempo da suíte, consultas lentas) antes de otimizar | nada | não |
 | 11 | Safari/iOS: roteiro manual de verificação (precisa de aparelho do dono) | [B] aparelho | não |
-| 12 | Migração estrutural (qualquer) | **evidência das versões históricas (§2)** | sim |
+| 12 | Migração estrutural (qualquer) | condição do §2 (histórico intacto + plano de recuperação) e proposta aprovada | sim |
 
 ## 6. Frente escolhida para começar (sem decisão externa)
 
@@ -172,4 +180,4 @@ Seguindo a prioridade da Issue (fundação de pacotes), o primeiro passo indepen
 - Não validei fluxos de tela à mão nem em largura de celular.
 - Não verifiquei Safari/iOS.
 - Não classifiquei como "quebrada" nenhuma frente: nenhuma verificação falhou, mas a suíte só prova o que ela testa.
-- Não confirmei nem criei a preservação das versões históricas.
+- Não criei tags nem qualquer artefato de preservação; apenas registrei os hashes reais (§2). O quarto marco não foi identificado.

@@ -671,6 +671,6 @@ Dívidas: exportar pacote a partir do STUDIUM; questão com 2 ou 3 alternativas 
 ## 30/12/2026: auditoria e plano priorizado (Issue #5, entrega só de documentação)
 
 Entregue: `docs/auditoria.md` com estado de cada frente (verificado × documentado × sem evidência × bloqueio), plano em 12 PRs pequenos e o próximo passo (testes de preservação de progresso na atualização de pacotes).
-Verificação executada: `npm ci`, `npm run typecheck`, `npx playwright install chromium`, `npm run build:web` ok; `npm test` com 815 aprovados, 0 falhas, `skipped 0` (≈ 493 s). `npm run package:check` sem argumento só mostra o uso.
+Verificação executada: `npm ci`, `npm run typecheck`, `npx playwright install chromium`, `npm run build:web` ok; `npm test` com 815 aprovados, 0 falhas, `skipped 0` (≈ 498 s). `npm run package:check` sem argumento só mostra o uso.
 Não feito: nenhum código, esquema, migração ou dependência alterado; telas não conferidas à mão; Safari/iOS não verificável no ambiente.
-Bloqueio: marco-zero e as três versões históricas não estão no checkout (1 commit, sem tags). Nada foi criado nem afirmado sobre a preservação; `docs/auditoria.md` §2 lista a evidência necessária. Migrações estruturais ficam condicionadas a ela.
+Histórico: o checkout era raso; após `git fetch --unshallow origin main` os três commits rotulados estão na `main` (`8c15c22` → `835b54f` → `3413634`, linear; hashes completos em `docs/auditoria.md` §2). Quarto marco não identificado por nome; nenhuma tag, commit substituto ou alteração de histórico foi feito.
