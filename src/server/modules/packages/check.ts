@@ -9,6 +9,7 @@ import { MAX_AUDIO_BYTES, sniffAudio } from '../cms/audio';
 import { sniffMime, MAX_MEDIA_BYTES } from '../cms/media';
 import type { Scene } from '../../../shared/scene';
 import type { OpenPackage, PackFile } from './reader';
+import { lessonStages, stagesAdvice } from './stages';
 import { anyBlock, blockSchemas, checksumsSchema, groupSchemas, FOLDERS, FORMAT_VERSION, lessonSchema, manifestSchema, prerequisitesSchema, questionSchemas, structureSchema, type AnyBlock, type Folder, type LearningPathItem, type ItemType, type LessonItem, type Manifest, type QuestionItem } from './schema';
 
 export interface Problem { severity: 'error' | 'warning'; scope: 'package' | 'item'; code: string; file: string; contentId?: string; field?: string; message: string }
@@ -58,6 +59,8 @@ export function checkPackage(pkg: OpenPackage): CheckedPackage {
     const r = json(f); if (r === undefined) continue; const type = FOLDERS[folder as Folder]; (Array.isArray(r) ? r : [r]).forEach((o: unknown, i) => items.push(checkItem(o, type, Array.isArray(r) ? `${f.path}[${i}]` : f.path, manifest.package_id, media, usedMedia)));
   }
   const by = new Map<string, PackItem[]>(); for (const i of items) if (i.contentId) by.set(i.contentId, [...(by.get(i.contentId) ?? []), i]); for (const [id, l] of by) if (l.length > 1) bad('duplicate_id', l.map((x) => x.file).join(', '), `O identificador "${id}" aparece ${l.length} vezes. Cada conteúdo precisa do seu.`);
+  // aviso das seis etapas: só orientação, não muda o item nem a validade dele
+  for (const i of items) if (i.type === 'lesson' && i.valid && i.data) { const l = i.data as LessonItem; const mine = (o: unknown) => (o as { lesson_id?: string } | null)?.lesson_id === l.content_id; const qs = items.filter((x) => x.type === 'question' && mine(x.data)); const msg = stagesAdvice(lessonStages(l.blocks, { activities: items.filter((x) => x.type === 'activity' && mine(x.data)).length, questions: qs.length, advancedQuestions: qs.filter((x) => (x.data as { difficulty?: string }).difficulty === 'advanced').length }, (t) => t in blockSchemas)); if (msg) i.problems.push({ severity: 'warning', scope: 'item', code: 'lesson_stages', file: i.file, contentId: i.contentId, message: msg, field: 'blocks' }); }
   for (const i of items) if (!i.contentId) bad('missing_id', i.file, 'Conteúdo sem content_id válido.');
   if (!items.length) bad('empty', 'manifest.json', 'O pacote não tem nenhum conteúdo.');
   for (const [folder, type] of Object.entries(FOLDERS)) { const n = manifest.counts?.[folder]; const got = items.filter((i) => i.type === type).length; if (n !== undefined && n !== got) bad('count_mismatch', 'manifest.json', `O manifesto diz ${n} em "${folder}", mas o pacote tem ${got}. Pode faltar arquivo.`, `counts.${folder}`); }
