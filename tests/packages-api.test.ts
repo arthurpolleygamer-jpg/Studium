@@ -68,6 +68,16 @@ describe('pacotes educacionais (API)', () => {
   it('trocar título, arquivo e ordem não cria conteúdo novo; o identificador é que manda', async () => { await live(await imp(await send({ lessons: [lesson('l1'), lesson('l2')] }))); const n = count('lessons'); const d = await send({ manifest: v('1.0.1'), lessons: [lesson('l2'), lesson('l1', { title: 'Nome novo da aula', content_version: '1.0.1' })] }); assert.deepEqual(state(d), { l2: 'unchanged', l1: 'update', q1: 'unchanged' }); await live(await imp(d, ['l1'])); assert.equal(count('lessons'), n); });
   it('dois pacotes diferentes podem usar o mesmo content_id sem se misturar', async () => { await live(await imp(await send())); const d = await send({ manifest: { package_id: 'outro-curso' } }); assert.deepEqual(state(d), { l1: 'new', q1: 'new' }); });
 
+  it('aviso de versão global: pacote mais antigo mostra instalada e recebida, sem bloquear; igual ou mais novo não avisa', async () => {
+    const mk = (n: string, cv = '1.0.0', t = 'Aula l1') => ({ manifest: v(n), lessons: [lesson('l1', { content_version: cv, title: t })] }); const old = (d: any) => d.plan.warnings.filter((w: string) => /mais antiga/.test(w));
+    const first = await send(mk('1.5.0')); assert.equal(first.plan.lastVersion, null); assert.deepEqual(first.plan.warnings, []); await imp(first);
+    const older = await send(mk('1.2.0')); assert.equal(older.plan.lastVersion, '1.5.0'); assert.equal(old(older).length, 1); assert.match(old(older)[0], /instalada 1\.5\.0, recebida 1\.2\.0/); assert.match(old(older)[0], /content_version/); assert.deepEqual(older.plan.blockers, []);
+    const again = await C['editor']!.get(`/api/admin/packages/${older.package.id}`); assert.deepEqual(again.body.plan.warnings, older.plan.warnings, 'o aviso também vem na leitura do detalhe');
+    assert.equal(state(older)['l1'], 'unchanged', 'a regra por item continua valendo: o conteúdo igual segue igual');
+    assert.deepEqual((await send(mk('1.5.0', '1.0.0', 'Outro título'))).plan.warnings, [], 'versão igual não avisa'); assert.deepEqual((await send(mk('1.6.0'))).plan.warnings, [], 'versão maior não avisa');
+    const mixed = await send(mk('1.2.0', '1.3.0')); assert.equal(old(mixed).length, 1); assert.notEqual(state(mixed)['l1'], 'older', 'versão global menor não decide o estado do item');
+  });
+
   it('conflitos: editado aqui, versão antiga, mesma versão com mudança, revisão em andamento', async () => {
     const mk = (n: string, t: string) => ({ manifest: v(n), lessons: [lesson('l1', { content_version: n, title: t })] }); await live(await imp(await send(mk('1.5.0', 'Primeiro título'))));
     assert.equal(state(await send(mk('1.2.0', 'Título antigo')))['l1'], 'older'); assert.equal(state(await send(mk('1.5.0', 'Mudou sem subir')))['l1'], 'same_version');
