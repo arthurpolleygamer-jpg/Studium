@@ -9,8 +9,15 @@ on:
     types: [created]
 permissions: {}
 concurrency:
-  group: claude-tarefa # uma por vez, para não gastar o plano em paralelo
-  cancel-in-progress: false
+  # Uma tarefa por vez. Só o "/claude" do dono numa Issue dele entra na fila; qualquer outro comentário ganha um grupo só seu,
+  # senão uma conversa na Issue derrubaria a tarefa que está esperando. As condições são as mesmas do "if" abaixo: mude as duas juntas.
+  group: >-
+    ${{ github.event.issue.pull_request == null &&
+    github.event.comment.user.login == github.repository_owner &&
+    github.event.issue.user.login == github.repository_owner &&
+    github.event.comment.body == '/claude' &&
+    'claude-tarefa' || format('ignorado-{0}', github.run_id) }}
+  queue: max # um segundo "/claude" espera a vez, em vez de substituir o que já esperava
 
 jobs:
   tarefa:
@@ -32,6 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
+          fetch-depth: 0 # histórico completo: o marco zero e as versões anteriores são commits do main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
