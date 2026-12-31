@@ -714,3 +714,7 @@ Matriz de evidências, estados reais e lacunas em `docs/dominio.md`. O modelo te
 Defeito corrigido: nas telas Disciplina e Estatísticas, "X de Y respostas corretas" misturava Y com repetições e X sem elas; agora usa `answers − repeatsIgnored`. Testes novos em `tests/mastery.test.ts`. Sem mudança de banco, API, algoritmo, XP, formato ou segurança.
 Verificação: typecheck, build:web e npm test (841 testes, 0 falhas, 0 pulados). Telas não conferidas no navegador.
 Pendente de decisão do dono: separar visualmente "sem dados" de "amostra insuficiente".
+
+## 31/12/2026: auditoria da revisão espaçada (Issue #23)
+Fórmulas, matriz de fluxos (lição, revisão, simulado, atividade, discursiva), casos extremos, limites do que as métricas sustentam e propostas em `docs/revisao-espacada.md`. Retenção exibida é previsão do modelo, não medida.
+Entregue: o documento e `tests/review-audit.test.ts` (13 testes). Verificação: typecheck, build:web e npm test (854 testes, 0 falhas, 0 pulados; uma execução intermediária teve 1 falha no E2E de teclado, que passou isolada e na repetição: provável instabilidade, não investigada a fundo). Telas não alteradas. Nenhum defeito isolado de regra inequívoca encontrado; nenhum código de produção, banco, parâmetro ou formato alterado. Propostas de regra ficam para decisão do dono.
