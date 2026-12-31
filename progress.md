@@ -689,3 +689,12 @@ Limites: imagem, áudio, animação e questões ligadas (ids no STUDIUM, identif
 
 ## 30/12/2026: aviso de versão global mais antiga claro e testado (Issue #14)
 Auditado `buildPlan` → `plan.warnings`/`lastVersion` → API (upload e detalhe) → `PackageDetail` (Banner). O aviso agora diz a versão instalada e a recebida e explica que a versão do pacote não substitui a comparação por `content_version` de cada item, que continua decidindo `older`/`same_version`/`update`. Não bloqueia a importação. Só mudou o texto em `plan.ts` e um teste novo em `packages-api.test.ts` (pacote mais antigo, igual, mais novo, item com versão maior dentro de pacote global menor). Sem mudança de banco, migração, formato `.studium`, workflows ou segurança. Não testado: tela em largura de celular (nenhum E2E cobre o aviso; ele usa o Banner existente).
+
+## 30/12/2026: aviso das seis etapas da aula na prévia de pacote (Issue #16)
+
+Conferido no código: o formato (`schema.ts`) tem aula com `blocks` livres; não existe campo de etapa e nenhuma validação das seis etapas. As etapas só estavam em `docs/VISAO_E_ROADMAP.md` §5.
+Entregue: `packages/stages.ts` (função pura) e um aviso `lesson_stages` por aula em `checkPackage`, que aparece na prévia como qualquer aviso. As etapas são lidas só pelos tipos dos blocos (intro: texto no começo; explicação: blocos de conteúdo; demonstração: `example`; prática: `question_reference`/`activity_reference` ou atividade/questão com `lesson_id` no pacote; desafio: `assessment_reference` ou questão `advanced` ligada; consolidação: fecho em texto/lista/destaque). Etapa ausente é orientação, não regra: pode ser opcional ou espalhada. Bloco desconhecido não entra em etapa e é contado no aviso.
+Não mudou: formato, esquemas, banco, migração, importação, hash, progresso. Aula inválida não recebe o aviso.
+Verificação: `tests/packages-stages.test.ts` (8 testes: completa, parcial, legada, bloco desconhecido, aviso não bloqueia nem altera conteúdo/hash/rascunho, aula inválida).
+Ajuste em testes existentes: os que exigiam "nenhum problema" no exemplo e na aula de teste agora ignoram só o código `lesson_stages` (`packages-format`, `packages-api`), porque esses pacotes têm aula curta.
+Limites: heurística por tipo de bloco, não por intenção pedagógica; não distingue prática guiada de desafio dentro de uma atividade; sem etapa explícita no formato (mudar isso exige decisão do dono); tela não alterada (usa a lista de avisos que já existe) e não conferida no navegador.
