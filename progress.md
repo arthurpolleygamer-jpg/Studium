@@ -714,3 +714,9 @@ Matriz de evidências, estados reais e lacunas em `docs/dominio.md`. O modelo te
 Defeito corrigido: nas telas Disciplina e Estatísticas, "X de Y respostas corretas" misturava Y com repetições e X sem elas; agora usa `answers − repeatsIgnored`. Testes novos em `tests/mastery.test.ts`. Sem mudança de banco, API, algoritmo, XP, formato ou segurança.
 Verificação: typecheck, build:web e npm test (841 testes, 0 falhas, 0 pulados). Telas não conferidas no navegador.
 Pendente de decisão do dono: separar visualmente "sem dados" de "amostra insuficiente".
+
+## 31/12/2026: auditoria de pré-requisitos, próxima atividade e explicabilidade (Issue #24)
+Mapa do fluxo, casos limite, lacunas e propostas priorizadas em `docs/recomendacoes.md`. Conclusão: não há recomendação adaptativa; `pickNext` é ordem fixa da trilha (tópico iniciado primeiro, senão o primeiro liberado). Revisão pendente e domínio não entram; o aluno vê onde ir, não o porquê. Círculo e referência quebrada são barrados ao salvar a trilha e por gatilho no banco.
+Entregue: o documento e `tests/recommendation-flow.test.ts` (11 testes). Nenhum código de produção, banco, formato, limiar ou algoritmo alterado; nenhum defeito inequívoco encontrado.
+Pendente de decisão do dono: mostrar o motivo da sugestão na tela; usar revisão vencida ou domínio na sugestão e nos pré-requisitos.
+Não conferido: telas no navegador (nenhuma tela alterada).
