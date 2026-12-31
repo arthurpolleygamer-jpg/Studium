@@ -718,3 +718,9 @@ Pendente de decisão do dono: separar visualmente "sem dados" de "amostra insufi
 ## 31/12/2026: auditoria da revisão espaçada (Issue #23)
 Fórmulas, matriz de fluxos (lição, revisão, simulado, atividade, discursiva), casos extremos, limites do que as métricas sustentam e propostas em `docs/revisao-espacada.md`. Retenção exibida é previsão do modelo, não medida.
 Entregue: o documento e `tests/review-audit.test.ts` (13 testes). Verificação: typecheck, build:web e npm test (854 testes, 0 falhas, 0 pulados; uma execução intermediária teve 1 falha no E2E de teclado, que passou isolada e na repetição: provável instabilidade, não investigada a fundo). Telas não alteradas. Nenhum defeito isolado de regra inequívoca encontrado; nenhum código de produção, banco, parâmetro ou formato alterado. Propostas de regra ficam para decisão do dono.
+
+## 31/12/2026: auditoria de pré-requisitos, próxima atividade e explicabilidade (Issue #24)
+Mapa do fluxo, casos limite, lacunas e propostas priorizadas em `docs/recomendacoes.md`. Conclusão: não há recomendação adaptativa; `pickNext` é ordem fixa da trilha (tópico iniciado primeiro, senão o primeiro liberado). Revisão pendente e domínio não entram; o aluno vê onde ir, não o porquê. Círculo e referência quebrada são barrados ao salvar a trilha e por gatilho no banco.
+Entregue: o documento e `tests/recommendation-flow.test.ts` (11 testes). Nenhum código de produção, banco, formato, limiar ou algoritmo alterado; nenhum defeito inequívoco encontrado.
+Pendente de decisão do dono: mostrar o motivo da sugestão na tela; usar revisão vencida ou domínio na sugestão e nos pré-requisitos.
+Não conferido: telas no navegador (nenhuma tela alterada).
