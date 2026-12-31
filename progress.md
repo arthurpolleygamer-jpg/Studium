@@ -724,3 +724,21 @@ Mapa do fluxo, casos limite, lacunas e propostas priorizadas em `docs/recomendac
 Entregue: o documento e `tests/recommendation-flow.test.ts` (11 testes). Nenhum código de produção, banco, formato, limiar ou algoritmo alterado; nenhum defeito inequívoco encontrado.
 Pendente de decisão do dono: mostrar o motivo da sugestão na tela; usar revisão vencida ou domínio na sugestão e nos pré-requisitos.
 Não conferido: telas no navegador (nenhuma tela alterada).
+
+## 31/12/2026: diff de pacote cobre mídia, atividades e listas (Issue #26)
+Entregue: `diffDraft` (`src/server/modules/packages/plan.ts`) passou a comparar o que a entrega #12 deixou de fora. Só nomes, nunca valores; lista limitada a 12 linhas ("… e mais N mudanças").
+
+| Item | Antes | Agora |
+|---|---|---|
+| Aula/atividade: texto de bloco, título, descrição, XP | sim | sim |
+| Bloco de imagem (arquivo, alt, legenda) | só tipo e legenda | arquivo trocado, alt mudou, legenda mudou |
+| Bloco de áudio (título, gravação) e animação (roteiro) | não | sim |
+| Imagem da questão | não | adicionada, removida, trocada, alt |
+| Alternativas | só "mudou o texto" | quantidade (4 → 5) e texto |
+| Origem, formato de resposta | não / junto | origem; formato separado do conteúdo |
+| Atividade: questões e aula de origem | não | quantidade, adicionadas, removidas, ordem; aula de origem |
+| Avaliação: lista de questões | não | idem |
+
+Como: no STUDIUM a mídia e as questões ligadas são números; no pacote, caminhos e identificadores. Por isso essas partes são comparadas com o rascunho que o pacote trouxe na última importação, refeito do arquivo guardado em `package_imports.checked` com os mesmos conversores. Sem esse rascunho, o diff diz "não foi possível comparar" em vez de omitir. O diff continua só informativo: não muda estado, importação, banco, formato ou histórico do aluno.
+Testes: `tests/packages-diff.test.ts` (8, por tipo, inalterado, determinismo, limite) e 1 teste de API com imagem em `tests/packages-api.test.ts`.
+Limites: se alguém editou a mídia no STUDIUM depois da importação, a comparação é entre pacotes, não com a edição (o estado `edited` já sinaliza). Referências curriculares da questão (`referenceIds`) e banco não existem no rascunho e não entram. Tela de prévia não alterada (a lista de textos já era exibida); não conferida no navegador.
