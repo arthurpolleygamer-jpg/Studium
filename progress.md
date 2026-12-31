@@ -698,3 +698,9 @@ Não mudou: formato, esquemas, banco, migração, importação, hash, progresso.
 Verificação: `tests/packages-stages.test.ts` (8 testes: completa, parcial, legada, bloco desconhecido, aviso não bloqueia nem altera conteúdo/hash/rascunho, aula inválida).
 Ajuste em testes existentes: os que exigiam "nenhum problema" no exemplo e na aula de teste agora ignoram só o código `lesson_stages` (`packages-format`, `packages-api`), porque esses pacotes têm aula curta.
 Limites: heurística por tipo de bloco, não por intenção pedagógica; não distingue prática guiada de desafio dentro de uma atividade; sem etapa explícita no formato (mudar isso exige decisão do dono); tela não alterada (usa a lista de avisos que já existe) e não conferida no navegador.
+
+## 31/12/2026: auditoria dos formatos de questão (Issue #18)
+Matriz formato × autoria × pacote × resposta × correção × lição/revisão/simulado em `docs/questoes-formatos.md`. Nove formatos de questão com tela (`flashcard` só no registro).
+Defeito encontrado e corrigido: questão já agendada que virava discursiva continuava na fila de revisão e responder dava 500; agora fica fora da fila/contagem e a resposta devolve 404 (`review/service.ts`, teste em `tests/review.test.ts`). Testes novos de casos-limite em `tests/interactions.test.ts`.
+Bloqueios documentados, sem mudar: discursiva sem correção automática; texto só com espaços aceito pelo servidor; simulado antigo com discursiva conta como errada. Sem mudança de banco, migração, formato `.studium`, XP, workflows ou segurança.
+
