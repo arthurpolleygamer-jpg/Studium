@@ -698,3 +698,7 @@ Não mudou: formato, esquemas, banco, migração, importação, hash, progresso.
 Verificação: `tests/packages-stages.test.ts` (8 testes: completa, parcial, legada, bloco desconhecido, aviso não bloqueia nem altera conteúdo/hash/rascunho, aula inválida).
 Ajuste em testes existentes: os que exigiam "nenhum problema" no exemplo e na aula de teste agora ignoram só o código `lesson_stages` (`packages-format`, `packages-api`), porque esses pacotes têm aula curta.
 Limites: heurística por tipo de bloco, não por intenção pedagógica; não distingue prática guiada de desafio dentro de uma atividade; sem etapa explícita no formato (mudar isso exige decisão do dono); tela não alterada (usa a lista de avisos que já existe) e não conferida no navegador.
+
+## 31/12/2026: auditoria da dificuldade (Issue #20)
+Seguido o campo `difficulty` do CMS ao banco, pacote, CSV, IA, aluno, revisão, domínio e relatórios. Resultado em `docs/dificuldade.md` (matriz e lacunas): é rótulo autoral, sem adaptação automática nem progressão; só afeta o ganho de estabilidade da revisão e uma regra de consolidação.
+Entregue: o documento e `tests/difficulty-flow.test.ts` (4 testes). Nenhum código de produção, banco, formato ou algoritmo alterado.
