@@ -138,6 +138,17 @@ describe('responder a revisão', () => {
     return { uid, wrong: st.questions[1], right: st.questions[0] };
   }
 
+  it('questão que virou discursiva depois de agendada sai da fila e é recusada com 404 (nunca 500)', async () => {
+    const { wrong } = await dueTomorrow();
+    assert.ok((await ana.get('/api/review')).body.items.some((i: any) => i.question.id === wrong.id), 'antes: está na fila');
+    srv.db.prepare("UPDATE questions SET interaction = ? WHERE id = ?").run(JSON.stringify({ format: 'open_text', expected: 'x', criteria: [] }), wrong.id);
+    const q = (await ana.get('/api/review')).body;
+    assert.ok(!q.items.some((i: any) => i.question.id === wrong.id), 'discursiva não entra na revisão');
+    const r = await ana.post('/api/review/answers', { questionId: wrong.id, response: { text: 'minha resposta' } });
+    assert.equal(r.status, 404, 'recusada pelo mesmo caminho de "não está na sua revisão", sem 500');
+    assert.equal((srv.db.prepare('SELECT COUNT(*) n FROM answers WHERE question_id = ? AND is_correct IS NULL').get(wrong.id) as any).n, 0, 'nada gravado');
+  });
+
   it('acerto: fortalece a memória, dá 5 XP e informa a próxima data', async () => {
     const { uid, wrong } = await dueTomorrow();
     const xpBefore = (await ana.get('/api/me/xp')).body.xp.totalXp;
