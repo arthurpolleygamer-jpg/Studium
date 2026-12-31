@@ -689,3 +689,9 @@ Limites: imagem, áudio, animação e questões ligadas (ids no STUDIUM, identif
 
 ## 30/12/2026: aviso de versão global mais antiga claro e testado (Issue #14)
 Auditado `buildPlan` → `plan.warnings`/`lastVersion` → API (upload e detalhe) → `PackageDetail` (Banner). O aviso agora diz a versão instalada e a recebida e explica que a versão do pacote não substitui a comparação por `content_version` de cada item, que continua decidindo `older`/`same_version`/`update`. Não bloqueia a importação. Só mudou o texto em `plan.ts` e um teste novo em `packages-api.test.ts` (pacote mais antigo, igual, mais novo, item com versão maior dentro de pacote global menor). Sem mudança de banco, migração, formato `.studium`, workflows ou segurança. Não testado: tela em largura de celular (nenhum E2E cobre o aviso; ele usa o Banner existente).
+
+## 31/12/2026: auditoria dos formatos de questão (Issue #18)
+Matriz formato × autoria × pacote × resposta × correção × lição/revisão/simulado em `docs/questoes-formatos.md`. Nove formatos de questão com tela (`flashcard` só no registro).
+Defeito encontrado e corrigido: questão já agendada que virava discursiva continuava na fila de revisão e responder dava 500; agora fica fora da fila/contagem e a resposta devolve 404 (`review/service.ts`, teste em `tests/review.test.ts`). Testes novos de casos-limite em `tests/interactions.test.ts`.
+Bloqueios documentados, sem mudar: discursiva sem correção automática; texto só com espaços aceito pelo servidor; simulado antigo com discursiva conta como errada. Sem mudança de banco, migração, formato `.studium`, XP, workflows ou segurança.
+
