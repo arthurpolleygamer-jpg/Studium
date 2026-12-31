@@ -702,3 +702,9 @@ Limites: heurística por tipo de bloco, não por intenção pedagógica; não di
 ## 31/12/2026: auditoria da dificuldade (Issue #20)
 Seguido o campo `difficulty` do CMS ao banco, pacote, CSV, IA, aluno, revisão, domínio e relatórios. Resultado em `docs/dificuldade.md` (matriz e lacunas): é rótulo autoral, sem adaptação automática nem progressão; só afeta o ganho de estabilidade da revisão e uma regra de consolidação.
 Entregue: o documento e `tests/difficulty-flow.test.ts` (4 testes). Nenhum código de produção, banco, formato ou algoritmo alterado.
+
+## 31/12/2026: auditoria dos formatos de questão (Issue #18)
+Matriz formato × autoria × pacote × resposta × correção × lição/revisão/simulado em `docs/questoes-formatos.md`. Nove formatos de questão com tela (`flashcard` só no registro).
+Defeito encontrado e corrigido: questão já agendada que virava discursiva continuava na fila de revisão e responder dava 500; agora fica fora da fila/contagem e a resposta devolve 404 (`review/service.ts`, teste em `tests/review.test.ts`). Testes novos de casos-limite em `tests/interactions.test.ts`.
+Bloqueios documentados, sem mudar: discursiva sem correção automática; texto só com espaços aceito pelo servidor; simulado antigo com discursiva conta como errada. Sem mudança de banco, migração, formato `.studium`, XP, workflows ou segurança.
+

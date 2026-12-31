@@ -24,7 +24,8 @@ const GOAL_FILTER = `
   JOIN lessons l ON l.id = q.lesson_id
   JOIN curriculum_nodes t ON t.id = l.topic_id
  WHERE r.user_id = ? AND l.id IN (SELECT lesson_id FROM goal_lessons WHERE goal_id = ?)
-   AND q.status = 'published' AND l.status = 'published' AND t.status = 'published'`;
+   AND q.status = 'published' AND l.status = 'published' AND t.status = 'published'
+   AND COALESCE(json_extract(q.interaction, '$.format'), '') <> 'open_text'`; // discursiva não tem correção automática: nunca entra na revisão
 
 /** Lições do objetivo com ao menos uma revisão vencida. */
 export function dueLessonIds(db: Db, userId: number, goalId: number, today: string): Set<number> {
@@ -106,7 +107,7 @@ export function answerReview(
   if (prior) { const { data } = answeredQuestion(db, questionId, prior.question_version); return feedback(prior, true, data); }
 
   if (item.due_date > today) throw conflict('not_due', 'Esta questão ainda não está para revisão.');
-  const read = readAnswer(q, answer); const grade = gradeQuestion(q, read)!; const correct = grade.correct; // discursiva nunca entra na revisão
+  const read = readAnswer(q, answer); const grade = gradeQuestion(q, read)!; const correct = grade.correct; // discursiva fica fora da fila (GOAL_FILTER), então a nota nunca é nula aqui
 
   return transaction(db, () => {
     // A revisão de um dia é UMA tentativa: a mesma questão não entra duas vezes nela.
