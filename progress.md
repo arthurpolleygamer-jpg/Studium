@@ -708,3 +708,9 @@ Matriz formato × autoria × pacote × resposta × correção × lição/revisã
 Defeito encontrado e corrigido: questão já agendada que virava discursiva continuava na fila de revisão e responder dava 500; agora fica fora da fila/contagem e a resposta devolve 404 (`review/service.ts`, teste em `tests/review.test.ts`). Testes novos de casos-limite em `tests/interactions.test.ts`.
 Bloqueios documentados, sem mudar: discursiva sem correção automática; texto só com espaços aceito pelo servidor; simulado antigo com discursiva conta como errada. Sem mudança de banco, migração, formato `.studium`, XP, workflows ou segurança.
 
+
+## 31/12/2026: auditoria de domínio, evidências e amostra mínima (Issue #22)
+Matriz de evidências, estados reais e lacunas em `docs/dominio.md`. O modelo tem 4 estados; "sem dados" e "amostra insuficiente" são um só (`sem_evidencia`). Limiares são heurísticas sem calibração; nenhum foi alterado.
+Defeito corrigido: nas telas Disciplina e Estatísticas, "X de Y respostas corretas" misturava Y com repetições e X sem elas; agora usa `answers − repeatsIgnored`. Testes novos em `tests/mastery.test.ts`. Sem mudança de banco, API, algoritmo, XP, formato ou segurança.
+Verificação: typecheck, build:web e npm test (841 testes, 0 falhas, 0 pulados). Telas não conferidas no navegador.
+Pendente de decisão do dono: separar visualmente "sem dados" de "amostra insuficiente".
