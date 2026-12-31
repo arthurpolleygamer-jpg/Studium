@@ -88,7 +88,7 @@ export function buildPlan(db: Db, packageRef: number | null, c: CheckedPackage):
     if (cmp === 0) return { ...base, state: 'same_version', reason: 'O conteúdo mudou, mas a versão é a mesma. Confira se é a mudança esperada.' };
     return busy ? { ...base, state: 'draft', reason: 'O rascunho anterior ainda não foi mexido: será trocado por esta versão.' } : { ...base, state: 'update', reason: 'Será proposta uma nova versão. Quem já estudou mantém o histórico.' };
   });
-  for (const i of items) if (i.current !== null && i.draft !== null) i.changes = diffDraft(i.type, i.current as Record<string, unknown>, i.draft as unknown as Record<string, unknown>);
+  const old = new Map<number, CheckedPackage | null>(); for (const i of items) if (i.current !== null && i.draft !== null) i.changes = diffDraft(i.type, i.current as Record<string, unknown>, i.draft as unknown as Record<string, unknown>, previousDraft(db, stored.get(i.contentId), old));
   const by = new Map(items.map((i) => [i.contentId, i])); // questão citada que não existe em lugar nenhum
   const warnings: string[] = []; for (const i of c.items) if (i.type === 'lesson' && i.valid) for (const b of (i.data as LessonItem).blocks) if (b.type === 'question_reference') { const q = (b.data as { question_id: string }).question_id; const target = present.get(q); if (target ? target.type !== 'question' : !stored.has(q)) { const p = by.get(i.contentId)!; p.state = 'invalid'; p.valid = false; p.reason = `A aula cita a questão "${q}", que não está no pacote nem foi importada antes.`; } }
   for (const i of items) if (i.lessonContentId !== null && !by.has(i.lessonContentId) && !i.lessonKnown) { i.state = 'invalid'; i.valid = false; i.reason = `A questão pertence à aula "${i.lessonContentId}", que não está no pacote nem foi importada antes.`; }
@@ -102,20 +102,64 @@ export function buildPlan(db: Db, packageRef: number | null, c: CheckedPackage):
   if (last && compareVersions(c.manifest!.package_version, last) < 0) warnings.push(`Versão do pacote mais antiga que a já importada: instalada ${last}, recebida ${c.manifest!.package_version}. Isto é só um aviso e não bloqueia a importação: a versão global do pacote não substitui a comparação de cada item, que usa a versão do próprio conteúdo (content_version) e aparece na situação de cada item abaixo.`);
   return { items, topics: [...topics.values()], warnings, lastVersion: last, blockers: dependencies(db, c), absent: [...stored.values()].filter((s) => !present.has(s.content_id) && alive(s)).map((s) => { const d = JSON.parse(s.data) as { title?: string; prompt?: string }; return { contentId: s.content_id, title: (d.title ?? d.prompt ?? '').slice(0, 80), entityId: s.entity_id }; }) };
 }
+/** Mais que isto na lista vira "… e mais N": o diff é um resumo, nunca um despejo. */
+export const MAX_CHANGES = 12;
+type Rec = Record<string, unknown>;
 /**
  * O que mudou entre o conteúdo de hoje e o rascunho do pacote, só pelo nome. Determinístico, só lê, sem IA.
- * Gabarito, alternativas e resposta aparecem como "mudou", nunca com o valor. Só compara o que tem a mesma forma dos dois lados:
- * imagem, áudio, animação e questões ligadas (que aqui são números e no pacote, identificadores) ficam de fora.
+ * Gabarito, alternativas e resposta aparecem como "mudou", nunca com o valor.
+ * O que no STUDIUM é número (imagem, áudio, questões ligadas) e no pacote é caminho ou identificador não se compara direto:
+ * compara-se o rascunho novo com o rascunho que o pacote trouxe na última importação (`prev`). Sem `prev`, o item é marcado
+ * "não comparável" em vez de aparecer como igual.
  */
-export function diffDraft(type: PackItem['type'], cur: Record<string, unknown>, next: Record<string, unknown>): string[] {
+export function diffDraft(type: PackItem['type'], cur: Rec, next: Rec, prev: Rec | null = null): string[] {
   const out: string[] = []; const differ = (k: string) => !same(cur[k], next[k]); const mark = (k: string, label: string) => { if (differ(k)) out.push(label); };
-  if (type === 'question') { for (const [k, l] of [['prompt', 'Enunciado'], ['explanation', 'Explicação'], ['options', 'Alternativas (mudou o texto)'], ['difficulty', 'Dificuldade'], ['source', 'Fonte'], ['year', 'Ano']] as const) mark(k, l); const a = cur['correct'] ?? null; const b = next['correct'] ?? null; if (!same(a, b) && !(a === -1 && b === null)) out.push('Gabarito (mudou)'); mark('interaction', 'Resposta (formato ou conteúdo mudou)'); return out; }
-  if (type === 'assessment') { for (const [k, l] of [['title', 'Título'], ['description', 'Descrição'], ['durationMinutes', 'Duração']] as const) mark(k, l); return out; }
+  const cap = (l: string[]) => (l.length > MAX_CHANGES ? [...l.slice(0, MAX_CHANGES), `… e mais ${l.length - MAX_CHANGES} mudanças`] : l);
+  const refs = (label: string, now: unknown, was: unknown, live: unknown) => { // lista de identificadores do pacote; no STUDIUM só há números, então só a quantidade se compara
+    const b = (Array.isArray(now) ? now : []) as string[]; const a = Array.isArray(was) ? (was as string[]) : null; const n = Array.isArray(live) ? live.length : 0;
+    if (n !== b.length) out.push(`${label}: ${n} → ${b.length}`);
+    if (a === null) { if (n === b.length && b.length) out.push(`${label}: não foi possível comparar a lista`); return; }
+    const add = b.filter((x) => !a.includes(x)).length; const del = a.filter((x) => !b.includes(x)).length;
+    if (add) out.push(`${label}: ${add} adicionada${add > 1 ? 's' : ''} ao pacote`); if (del) out.push(`${label}: ${del} removida${del > 1 ? 's' : ''} do pacote`); if (!add && !del && !same(a, b)) out.push(`${label}: ordem mudou`);
+  };
+  if (type === 'question') {
+    for (const [k, l] of [['prompt', 'Enunciado'], ['explanation', 'Explicação'], ['difficulty', 'Dificuldade'], ['source', 'Fonte'], ['origin', 'Origem'], ['year', 'Ano']] as const) mark(k, l);
+    const a = (cur['options'] ?? []) as string[]; const b = (next['options'] ?? []) as string[]; if (a.length !== b.length) out.push(`Alternativas: ${a.length} → ${b.length}`); else if (differ('options')) out.push('Alternativas (mudou o texto)');
+    const x = cur['correct'] ?? null; const y = next['correct'] ?? null; if (!same(x, y) && !(x === -1 && y === null)) out.push('Gabarito (mudou)');
+    const ia = cur['interaction'] as Rec | undefined; const ib = next['interaction'] as Rec | undefined; if (ia?.['format'] !== ib?.['format']) out.push('Formato de resposta mudou'); else if (differ('interaction')) out.push('Resposta (conteúdo mudou)');
+    const img = next['image'] as { path: string; alt: string } | null; const was = (prev?.['image'] ?? null) as { path: string; alt: string } | null; const has = cur['mediaId'] !== null && cur['mediaId'] !== undefined;
+    if (!has && img) out.push('Imagem: adicionada'); else if (has && !img) out.push('Imagem: removida'); else if (img && prev === null) out.push('Imagem: não foi possível comparar');
+    else if (img && was) { if (img.path !== was.path) out.push('Imagem: arquivo trocado'); if (img.alt !== was.alt) out.push('Imagem: texto alternativo mudou'); } else if (img && !was) out.push('Imagem: adicionada');
+    return cap(out);
+  }
+  if (type === 'assessment') { for (const [k, l] of [['title', 'Título'], ['description', 'Descrição'], ['durationMinutes', 'Duração']] as const) mark(k, l); refs('Questões da prova', next['questionRefs'], prev?.['questionRefs'], cur['questionIds']); return cap(out); }
   for (const [k, l] of [['title', 'Título'], ['summary', 'Descrição'], ['xpReward', 'XP']] as const) mark(k, l);
-  const a = (cur['blocks'] ?? []) as { kind: string; body: string }[]; const b = (next['blocks'] ?? []) as { kind: string; body: string }[]; const NAME: Record<string, string> = { text: 'texto', example: 'exemplo', callout: 'destaque', image: 'imagem', audio: 'áudio', animation: 'animação' };
+  if (type === 'activity') { refs('Questões da atividade', next['questionRefs'], prev?.['questionRefs'], cur['sharedQuestionIds']); if (prev && (prev['after'] ?? null) !== (next['after'] ?? null)) out.push('Aula de origem mudou'); }
+  type B = { kind: string; body: string; image?: string; alt?: string; title?: string; audio?: string | null; scene?: unknown; mediaId?: number | null };
+  const a = (cur['blocks'] ?? []) as B[]; const b = (next['blocks'] ?? []) as B[]; const p = (prev?.['blocks'] ?? null) as B[] | null; const NAME: Record<string, string> = { text: 'texto', example: 'exemplo', callout: 'destaque', image: 'imagem', audio: 'áudio', animation: 'animação' };
   if (a.length !== b.length) out.push(`Blocos: ${a.length} → ${b.length}`);
-  for (let k = 0; k < Math.min(a.length, b.length); k++) { if (a[k]!.kind !== b[k]!.kind) out.push(`Bloco ${k + 1}: tipo mudou (${NAME[a[k]!.kind] ?? a[k]!.kind} → ${NAME[b[k]!.kind] ?? b[k]!.kind})`); else if (a[k]!.body !== b[k]!.body) out.push(`Bloco ${k + 1} (${NAME[b[k]!.kind] ?? b[k]!.kind}): texto mudou`); }
-  return out;
+  for (let k = 0; k < Math.min(a.length, b.length); k++) {
+    const n = NAME[b[k]!.kind] ?? b[k]!.kind; const at = `Bloco ${k + 1} (${n})`;
+    if (a[k]!.kind !== b[k]!.kind) { out.push(`Bloco ${k + 1}: tipo mudou (${NAME[a[k]!.kind] ?? a[k]!.kind} → ${n})`); continue; }
+    if (a[k]!.body !== b[k]!.body) out.push(`${at}: ${b[k]!.kind === 'text' || b[k]!.kind === 'example' || b[k]!.kind === 'callout' ? 'texto' : 'legenda/texto'} mudou`);
+    if (b[k]!.kind === 'text' || b[k]!.kind === 'example' || b[k]!.kind === 'callout') continue;
+    const was = p && p[k]?.kind === b[k]!.kind ? p[k]! : null; // o mesmo bloco na última importação do pacote
+    if (!was) { out.push(`${at}: não foi possível comparar a mídia`); continue; }
+    if (b[k]!.kind === 'image') { if (b[k]!.image !== was.image) out.push(`${at}: arquivo trocado`); if (b[k]!.alt !== was.alt) out.push(`${at}: texto alternativo mudou`); }
+    else if (b[k]!.kind === 'audio') { if (b[k]!.title !== was.title) out.push(`${at}: título mudou`); if ((b[k]!.audio ?? null) !== (was.audio ?? null)) out.push(`${at}: gravação mudou`); }
+    else if (!same(b[k]!.scene, was.scene)) out.push(`${at}: roteiro mudou`);
+  }
+  return cap(out);
+}
+/**
+ * O rascunho que o pacote trouxe na última importação do item, refeito com os mesmos conversores a partir do arquivo guardado
+ * (o `data` do item já tem números de mídia, não caminhos). Nulo quando não dá para refazer: o diff então avisa "não foi possível comparar".
+ */
+function previousDraft(db: Db, s: Stored | undefined, cache: Map<number, CheckedPackage | null>): Rec | null {
+  const importId = (s as (Stored & { import_id?: number | null }) | undefined)?.import_id; if (!s || !importId) return null;
+  if (!cache.has(importId)) { try { const r = db.prepare('SELECT checked FROM package_imports WHERE id = ?').get(importId) as { checked: string } | undefined; cache.set(importId, r ? (JSON.parse(r.checked) as CheckedPackage) : null); } catch { cache.set(importId, null); } }
+  const old = cache.get(importId); const item = old?.items.find((x) => x.contentId === s.content_id); if (!old || !item || !item.valid) return null;
+  try { const titles = new Map(old.items.map((x) => [x.contentId, x.title])); return (item.type === 'lesson' ? lessonDraft(item.data as LessonItem, titles) : item.type === 'activity' ? activityDraft(item.data as ActivityItem, titles) : item.type === 'assessment' ? examDraft(item.data as AssessmentItem) : item.type === 'question' ? questionDraft(item.data as QuestionItem, old.manifest?.name ?? '') : null) as unknown as Rec | null; } catch { return null; }
 }
 /** Roda as regras de publicação do CMS sobre o rascunho, com o que ainda não existe (aula, imagem, banco) preenchido só para a conta. */
 function pendencies(i: PackItem, d: LessonDraft | QuestionDraft | ExamDraft): string[] {
