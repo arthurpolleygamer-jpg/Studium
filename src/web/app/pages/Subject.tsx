@@ -16,10 +16,12 @@ export function Subject({ slug }: { slug: string }) {
   if (!s) return <><h1 className="title">Disciplina não encontrada</h1><p className="lead">Ela não faz parte do seu objetivo.</p><Link to="/trilha" className="btn btn-primary btn-lg">Voltar à trilha</Link></>;
 
   const mine = d.mastery.topics.filter((t) => t.subjectSlug === slug);
-  const answers = mine.reduce((n, t) => n + t.evidence.answers, 0); const correct = mine.reduce((n, t) => n + t.evidence.correct, 0);
+  // `correct` só conta o primeiro contato do dia com cada questão; o total precisa seguir a mesma regra.
+  const counted = (t: (typeof mine)[number]) => t.evidence.answers - t.evidence.repeatsIgnored;
+  const answers = mine.reduce((n, t) => n + counted(t), 0); const correct = mine.reduce((n, t) => n + t.evidence.correct, 0);
   const done = s.topics.reduce((n, t) => n + t.completedLessons, 0); const total = s.topics.reduce((n, t) => n + t.totalLessons, 0);
   // Ponto de atenção: só quando o motor diz "frágil" (há evidência suficiente); entre vários, o de menor acerto.
-  const weak = mine.filter((t) => t.state === 'fragil' && t.evidence.answers > 0).sort((a, b) => a.evidence.correct / a.evidence.answers - b.evidence.correct / b.evidence.answers)[0];
+  const weak = mine.filter((t) => t.state === 'fragil' && counted(t) > 0).sort((a, b) => a.evidence.correct / counted(a) - b.evidence.correct / counted(b))[0];
   const current = s.topics.find((t) => t.status === 'in_progress') ?? s.topics.find((t) => t.status === 'available');
   const lesson = current?.lessons.find((l) => l.status === 'available');
   return (
@@ -30,7 +32,7 @@ export function Subject({ slug }: { slug: string }) {
         <div className="stat"><div className="stat-n">{answers.toLocaleString('pt-BR')}</div><div className="stat-l">{answers === 1 ? 'Questão' : 'Questões'}</div></div>
         <div className="stat"><div className={answers > 0 && correct / answers >= 0.7 ? 'stat-n mint' : 'stat-n'}>{answers > 0 ? `${Math.round((correct / answers) * 100)}%` : '–'}</div><div className="stat-l">{answers > 0 ? 'Acertos' : 'Sem dados'}</div></div>
       </div>
-      {weak ? <section className="card risk" aria-label="Ponto de atenção"><Alert /><div className="grow small"><span className="strong">Ponto de atenção: {weak.name}.</span> {weak.evidence.correct} de {weak.evidence.answers} respostas corretas.</div></section> : null}
+      {weak ? <section className="card risk" aria-label="Ponto de atenção"><Alert /><div className="grow small"><span className="strong">Ponto de atenção: {weak.name}.</span> {weak.evidence.correct} de {counted(weak)} respostas corretas.</div></section> : null}
       {lesson && current ? <Link to={`/licao/${lesson.id}`} className="btn btn-primary btn-lg">Continuar: {current.name}</Link> : null}
       {byUnit(s.topics).map((g, _, all) => <section key={g.key} aria-label={g.name ?? 'Tópicos'} className="unit-list"><h2 className="subtitle">{g.name ?? (all.length > 1 ? 'Outros tópicos' : 'Tópicos')}</h2>
       <ul className="topics">

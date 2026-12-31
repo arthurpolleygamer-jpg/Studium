@@ -32,7 +32,7 @@ export function Stats() {
   const err = (activity.failed && !act) || (mastery.failed && !m) ? 'Não foi possível carregar as estatísticas. Tente recarregar a página.' : null;
 
   const bySubject = new Map<string, { name: string; answers: number; correct: number }>();
-  for (const t of m?.topics ?? []) { const s = bySubject.get(t.subjectSlug) ?? { name: t.subjectName, answers: 0, correct: 0 }; s.answers += t.evidence.answers; s.correct += t.evidence.correct; bySubject.set(t.subjectSlug, s); }
+  for (const t of m?.topics ?? []) { const s = bySubject.get(t.subjectSlug) ?? { name: t.subjectName, answers: 0, correct: 0 }; s.answers += t.evidence.answers - t.evidence.repeatsIgnored; s.correct += t.evidence.correct; bySubject.set(t.subjectSlug, s); }
   const areas = [...bySubject.values()].sort((a, b) => (b.answers ? b.correct / b.answers : -1) - (a.answers ? a.correct / a.answers : -1));
   const total = act ? act.days.reduce((s, d) => s + d.answers, 0) : 0;
   return (

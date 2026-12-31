@@ -181,6 +181,36 @@ describe('repetição no mesmo dia', () => {
   });
 });
 
+describe('auditoria de evidências (Issue #22)', () => {
+  it('estados reais: sem dados e amostra insuficiente são o MESMO estado; só a evidência os distingue', () => {
+    const vazio = computeMastery([], ctx());
+    const pouco = computeMastery(solid(3), ctx());
+    assert.equal(vazio.state, 'sem_evidencia');
+    assert.equal(pouco.state, 'sem_evidencia');
+    assert.equal(vazio.evidence.answers, 0);
+    assert.equal(pouco.evidence.distinctQuestions, 3);
+  });
+
+  it('com a amostra mínima, 4 respostas já podem dar "frágil" (limite atual)', () => {
+    const r = computeMastery([ev(1, false), ev(2, false), ev(3, false), ev(4, false)], ctx());
+    assert.equal(r.state, 'fragil');
+    assert.equal(r.evidence.distinctQuestions, MASTERY.minDistinctQuestions);
+  });
+
+  it('evidence.correct segue a mesma regra de evidence.answers menos repeatsIgnored', () => {
+    const r = computeMastery([ev(1, true), ev(1, true), ev(1, true), ev(2, true), ev(3, true), ev(4, true)], ctx());
+    assert.equal(r.evidence.answers, 6);
+    assert.equal(r.evidence.repeatsIgnored, 2);
+    assert.equal(r.evidence.correct, r.evidence.answers - r.evidence.repeatsIgnored); // 4 de 4, não 4 de 6
+  });
+
+  it('pergunta sem número de alternativas (null) não tem piso de chute', () => {
+    const e = (q: number, c: boolean): MasteryEvent => ({ ...ev(q, c), optionCount: null });
+    const r = computeMastery([e(1, true), e(2, true), e(3, false), e(4, false)], ctx());
+    assert.equal(r.estimate!.correctedPoint, 0.5);
+  });
+});
+
 describe('propriedades do modelo', () => {
   it('wilsonLower cresce com os acertos e com a quantidade de evidência', () => {
     for (let total = 1; total <= 60; total++) {
