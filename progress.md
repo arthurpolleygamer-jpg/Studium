@@ -752,3 +752,6 @@ Verificação: typecheck, build:web e npm test (882 testes, 882 aprovados, 0 fal
 
 ## 01/01/2027: independência do teste de cobertura da CLI de pacotes (Issue #29)
 O teste "o pacote construído cobre aulas…" de `tests/packages-cli.test.ts` lia `a.studium`, criado só pelo teste anterior. Agora ele constrói o próprio `cobertura.studium` dentro do caso e passa isolado, sem depender de ordem. Só o teste mudou (CLI, formato, banco, importação e dependências intactos).
+
+## 01/01/2027: auditoria de flashcards (Issue #32)
+`docs/flashcards.md`: flashcard existe só como formato no registro de respostas (`recall` + linha em `answer_formats`); sem autoria, pacote, tela, rota ou tabela. Resposta sem correção não agenda revisão, não vira evidência nem XP. `tests/flashcards-audit.test.ts` (4 testes) fixa isso. Proposta de fluxo mínimo documentada para decisão. Nenhum código de produção, banco, formato `.studium`, algoritmo, workflow ou segurança alterado; sem mudança visual.
