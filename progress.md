@@ -749,3 +749,6 @@ Cobre: `package:build` do exemplo, `package:check` com exit 0 ("16 conteúdos, 0
 Não cobre: importação no banco (já em `packages-api.test.ts`), vídeo, conteúdo de áudio real, pacotes grandes, pacote 1.0 antigo na CLI. O exemplo gera 2 avisos de etapas da aula (`lesson_stages`), só orientação.
 Correção na CLI: `build` com pasta inexistente ou que não é pasta despejava a pilha do Node; agora imprime `ERRO …`, sai com 1 e não grava arquivo. Nada mais mudou (sem banco, formato, importação, dependências ou workflows).
 Verificação: typecheck, build:web e npm test (882 testes, 882 aprovados, 0 falhas, 0 pulados). Telas não alteradas.
+
+## 01/01/2027: independência do teste de cobertura da CLI de pacotes (Issue #29)
+O teste "o pacote construído cobre aulas…" de `tests/packages-cli.test.ts` lia `a.studium`, criado só pelo teste anterior. Agora ele constrói o próprio `cobertura.studium` dentro do caso e passa isolado, sem depender de ordem. Só o teste mudou (CLI, formato, banco, importação e dependências intactos).

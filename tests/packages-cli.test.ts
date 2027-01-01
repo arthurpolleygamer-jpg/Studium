@@ -24,7 +24,8 @@ describe('CLI de pacotes: construir e conferir o exemplo', () => {
     const c = cli('check', a); assert.equal(c.code, 0, c.out); assert.match(c.out, /16 conteúdos, 0 com erro\. Pacote válido\./); assert.doesNotMatch(c.out, /^ERRO/m);
   });
   it('o pacote construído cobre aulas, questões (todos os tipos do exemplo), atividade, avaliação, trilha e mídia', async () => {
-    const f = path.join(tmp, 'a.studium'); const c = checkPackage(await openPackage(new Uint8Array(fs.readFileSync(f))));
+    const f = path.join(tmp, 'cobertura.studium'); const r = cli('build', EXEMPLO, f); assert.equal(r.code, 0, r.out);
+    const c = checkPackage(await openPackage(new Uint8Array(fs.readFileSync(f))));
     assert.equal(c.ok, true); assert.ok(c.items.every((i) => i.valid));
     const por = (t: string) => c.items.filter((i) => i.type === t).length;
     assert.deepEqual([por('lesson'), por('question'), por('activity'), por('assessment'), por('learning_path')], [2, 11, 1, 1, 1]);
